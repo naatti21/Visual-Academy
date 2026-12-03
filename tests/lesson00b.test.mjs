@@ -36,7 +36,7 @@ test('00B translation, comparisons and detailed image inspection remain availabl
 test('new opt-in lesson has an offline Pages route and leaves original lessons untouched',()=>{
   assert.match(sw,/visual-academy-v025/);
   assert.match(sw,/\.\/lessons\/00b\.html/);
-  assert.match(sw,/caches\.match\(dest\)/);
+  // Offline lookup behavior is verified in tests/e2e/offline-navigation.spec.mjs.
   assert.match(deploy,/cp lessons\/00b\.html site\/lessons\//);
   assert.match(home,/data-lesson="0"/);
   assert.match(home,/data-lesson="1"/);
