@@ -54,10 +54,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p site/icons
-          cp index.html app.js styles.css sw.js manifest.webmanifest site/
+          cp index.html app.js trainer.js styles.css sw.js manifest.webmanifest site/
           cp icons/icon-192.png icons/icon-512.png site/icons/
           test -s site/index.html
           test -s site/app.js
+          test -s site/trainer.js
           test -s site/sw.js
           test -s site/manifest.webmanifest
 

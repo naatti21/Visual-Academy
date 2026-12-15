@@ -9,8 +9,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=0.2.4">
-  <title>Visual Academy · Light Lab 0.2.4</title>
+  <link rel="stylesheet" href="./styles.css?v=0.3.0">
+  <title>Visual Academy · Light Lab 0.3.0</title>
 </head>
 <body>
   <main class="app">
@@ -21,6 +21,10 @@
         <button id="settingsBtn" type="button" class="settings-button" aria-label="Settings" data-i18n-aria="settings" title="Settings">⚙</button>
       </div>
     </header>
+    <nav class="mode-tabs" aria-label="Mode">
+      <button type="button" class="mode-tab active" data-mode="lessons" aria-pressed="true"><span aria-hidden="true">📘</span> <span data-vt="modeLessons">Lessons</span></button>
+      <button type="button" class="mode-tab" data-mode="trainer" aria-pressed="false"><span aria-hidden="true">🎯</span> <span data-vt="modeTrainer">Eye trainer</span></button>
+    </nav>
     <section class="intro"><div><span class="kicker" data-i18n="module">MODULE 01 · LIGHT</span><h2 data-i18n="lead">Discover what your edits really do.</h2></div><span class="duration" data-i18n="duration">YOUR PACE</span></section>
     <nav class="lesson-tabs" id="lessonTabs" aria-label="Lessons">
       <button class="lesson-tab active" type="button" data-lesson="0"><span class="tab-number">01</span><span data-i18n="tab0">Hidden details</span><span class="tab-tick" id="tick0"></span></button>
@@ -60,7 +64,50 @@
         <p class="footnote" data-i18n="footnote">An 8-bit pixel-based learning model, not a RAW editor. The histogram and feedback are calculated from the modified image, not staged animations.</p>
       </section>
     </div>
-    <footer class="site-footer"><span data-i18n="privacy">Local-first, no account. Progress stays on this device until exported.</span><span>v0.2.4 · TEST</span></footer>
+    <section id="trainer" class="trainer" hidden aria-label="Eye trainer">
+      <div id="vtMap">
+        <div class="vt-map-head"><div><span class="kicker" data-vt="mapKicker">GAME · EYE TRAINER</span><h2 data-vt="mapTitle">Match the edit</h2></div>
+          <div class="vt-stats"><span id="vtXp"></span><span id="vtBestStreak"></span></div></div>
+        <p class="vt-lead" data-vt="mapLead"></p>
+        <div id="vtLevels" class="vt-levels"></div>
+        <p class="vt-honest" data-vt="honest"></p>
+      </div>
+      <div id="vtPlay" hidden>
+        <div class="vt-bar"><button id="vtBack" type="button" class="text-button" data-vt="back">← Levels</button><strong id="vtLevelName"></strong><span id="vtRound" class="vt-round"></span><span id="vtRunStars" class="vt-run-stars"></span></div>
+        <div id="vtIntro" class="vt-intro">
+          <span class="section-label" data-vt="newTools">Your tools in this level</span>
+          <div id="vtIntroCards" class="vt-cards"></div>
+          <button id="vtStart" type="button" class="primary-btn" data-vt="start">Start level</button>
+        </div>
+        <div id="vtGame" class="vt-game">
+          <div class="vt-picture">
+            <div class="vt-frame"><canvas id="vtCanvas" width="480" height="270" role="img" aria-label="Left half target edit, right half your edit"></canvas>
+              <span id="vtLabelL" class="vt-label left">TARGET</span><span id="vtLabelR" class="vt-label right">YOU</span><span id="vtSeam" class="vt-seam" aria-hidden="true"></span></div>
+            <div class="vt-holds"><button id="vtHoldTarget" type="button" class="compare-btn" data-vt="holdTarget">Hold: whole target</button><button id="vtHoldYours" type="button" class="compare-btn" data-vt="holdYours">Hold: whole yours</button></div>
+            <div class="vt-hist"><canvas id="vtHist" width="480" height="56" role="img" aria-label="Histograms of target and your edit"></canvas>
+              <div class="legend"><span><i class="legend-box vt-target-box"></i><span data-vt="histTarget">Target</span></span><span><i class="legend-box after"></i><span data-vt="histYours">You</span></span></div></div>
+          </div>
+          <div class="vt-controls">
+            <p id="vtResumed" class="resume-note"></p>
+            <div id="vtSliders" class="vt-sliders"></div>
+            <div class="vt-actions"><button id="vtReset" type="button" class="secondary-btn" data-vt="reset">↺ Reset</button><button id="vtLock" type="button" class="primary-btn" data-vt="lock">Lock in my guess</button></div>
+            <section id="vtResult" class="vt-result" hidden aria-live="polite">
+              <div class="vt-result-head"><strong id="vtResultHead"></strong><span id="vtResultStars" class="vt-stars"></span></div>
+              <p id="vtResultScore" class="vt-score"></p>
+              <ul id="vtResultList" class="vt-verdicts"></ul>
+              <p id="vtResultTip" class="vt-tip"></p>
+              <p id="vtStreak" class="vt-streak"></p>
+              <button id="vtNext" type="button" class="primary-btn">Next round →</button>
+            </section>
+          </div>
+        </div>
+      </div>
+      <div id="vtSummary" class="vt-summary" hidden>
+        <h2 id="vtSummaryTitle"></h2><p id="vtSummaryStars" class="vt-stars big"></p><p id="vtSummaryNote" class="vt-summary-note"></p>
+        <div class="vt-summary-actions"><button id="vtSummaryNextLevel" type="button" class="primary-btn" data-vt="nextLevel">Next level →</button><button id="vtSummaryRetry" type="button" class="secondary-btn" data-vt="retry">Play again</button><button id="vtSummaryMap" type="button" class="secondary-btn" data-vt="toMap">All levels</button></div>
+      </div>
+    </section>
+    <footer class="site-footer"><span data-i18n="privacy">Local-first, no account. Progress stays on this device until exported.</span><span>v0.3.0 · TEST</span></footer>
     <dialog id="settingsDialog" class="settings-modal" aria-labelledby="settingsHeading">
       <div class="settings-head"><h2 id="settingsHeading" data-i18n="settings">Settings</h2><button id="closeSettings" type="button" class="close-settings" aria-label="Close" data-i18n-aria="close">×</button></div>
       <p data-i18n="settingsDescription">Learning progress stays on this device. Save a backup file or restore one here.</p>
@@ -91,6 +138,7 @@
       </details>
     </dialog>
   </main>
-  <script src="./app.js?v=0.2.4" defer></script>
+  <script src="./app.js?v=0.3.0" defer></script>
+  <script src="./trainer.js?v=0.3.0" defer></script>
 </body>
 </html>

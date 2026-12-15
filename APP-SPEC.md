@@ -57,6 +57,18 @@ Työ keskeytyy helposti: harjoituksen versio/kuvavariantti, käyräpisteet, työ
 - Näkyvyystesti on FI/EN-lokalisoitu ja testattu yksikkö- ja mobiili-E2E-tasolla; todellinen tummien sävyjen havaittavuus testataan vielä käyttäjälaitteilla.
 - Kaikkia tulevan oppimispolun ominaisuuksia, Kuvaklinikkaa, 3 liikkuvan pisteen harjoitusta, omaa kuvaa, RAWia tai pilvisynkronointia **ei ole vielä toteutettu**.
 
+## Silmätreeni (0.3.0) — pelillinen harjoittelutila
+
+Erillinen pelitila oppituntien rinnalla (välilehti *Silmätreeni*). Tavoite: tehdä jokaisen kuvankäsittelyohjelman perustyökalut tutuiksi ja treenata silmää huomaamaan, mitä kukin työkalu tekee.
+
+- **Pelimekaniikka:** kuva on jaettu kahtia. Vasen puolisko on tavoitesäätö, oikea on käyttäjän oma. Liukusäätimiä liikutetaan, kunnes sauma katoaa, ja arvaus lukitaan. Pisteet (0–100) ja tähdet (0–3) lasketaan oikeiden pikselien keskimääräisestä erosta, ei säätimen lukemasta.
+- **Opettava palaute:** jokaisen kierroksen jälkeen näytetään työkalukohtaisesti suunta (liian tumma, liian lämmin…), oma ja tavoitearvo, tavoitteen paikka liukusäätimellä sekä yksi havaintovinkki (histogrammin paikka, leveys, neutraalit pinnat). Jokaisen tason alussa työkalukortti: mitä työkalu tekee, miten sen näkee ja mikä sen nimi on Lightroomissa, Snapseedissa ja puhelimessa.
+- **Eteneminen:** 7 tasoa, yksi ilmiö ensin ja sitten yhdistelmät: valotus → kontrasti → valo+kontrasti → lämpötila → kylläisyys → värit yhdessä → kaikki neljä. Viimeisellä tasolla osaa työkaluista ei tarvitse säätää lainkaan (taito tietää, mihin ei kosketa). Seuraava taso aukeaa 8/15 tähdellä. XP ja paras putki (≥2★ peräkkäin).
+- **Suhde periaatteeseen "ei vihreän laatikon metsästystä":** oppitunnit eivät muutu. Silmätreeni on tarkoituksella havaintoharjoitus, jossa on yksi annettu tavoite; pisteet mittaavat osumaa siihen eivätkä kuvan kauneutta, ja tämä sanotaan käyttäjälle.
+- **Kuvamalli:** valkotasapaino ja valotus lineaarisessa valossa (sRGB-dekoodaus), kontrasti monotonisena S-käyränä keskiharmaan ympärillä, kylläisyys luminanssin ympärillä. Ei värinhallintaa eikä RAW-mallia.
+- **Tallennus:** oma localStorage-avain `visual-academy-trainer-01` (tasojen parhaat tähdet, XP, paras putki, valittu tila, keskeneräinen kierros). Oppituntien edistymiseen ei kosketa, joten migraatiota ei tarvita. Keskeneräinen kierros palautuu samoilla säädöillä; jo pisteytettyä kierrosta ei voi pelata uudelleen sivun latauksella. Silmätreeni ei ole vielä mukana varmuuskopiotiedostossa.
+- **Kuvat:** kolme proseduraalista näkymää (satama, tori ja oppituntien metsä). Värilliset tasot käyttävät vain värikkäitä näkymiä.
+
 ## Seuraava kehitysvaihe
 
 1. Käyttäjätestaa 0.2.3:n mobiilissa: arviointirytmi, palautteen laatu, laajemmat oikeat ratkaisut, ääritapausten selitys ja luonnoksen säilyminen.
