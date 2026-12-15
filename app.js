@@ -51,8 +51,10 @@ function readStorage(){
       for(let i=0;i<3;i++)progress.complete[i]=old.done?.[i]===true;
     }
   }catch(e){/* Corrupted or disabled storage must not stop learning. */}
-  // A ?lang= link (e.g. back from lesson 00A) wins over the stored language.
-  try{const q=new URLSearchParams(location.search).get('lang');if(q==='fi'||q==='en')lang=q;}catch(e){}
+  // A ?lang= link (e.g. back from lesson 00A) wins over the stored language once. The parameter is then
+  // removed from the address so a later choice in the language menu survives a reload.
+  try{const u=new URL(location.href),q=u.searchParams.get('lang');if(q==='fi'||q==='en')lang=q;
+    if(u.searchParams.has('lang')){u.searchParams.delete('lang');history.replaceState(null,'',u.href);}}catch(e){}
 }
 function captureDraft(){
   drafts[lesson]={y:pts.filter(p=>!p.locked).map(p=>Math.round(p.y*100)/100),

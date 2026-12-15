@@ -18,5 +18,10 @@ test('Module 00 composition lesson is reachable from the lessons view in the cur
   await expect(page.locator('#lessonTitle')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('#module00Link')).toContainText('Same image, different purpose');
+  // The one-off ?lang= is consumed, so a later menu choice survives a reload.
+  expect(new URL(page.url()).searchParams.has('lang')).toBe(false);
+  await page.locator('#langSelect').selectOption('fi');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fi');
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2)).toBe(false);
 });
