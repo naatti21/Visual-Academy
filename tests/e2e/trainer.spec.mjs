@@ -20,8 +20,12 @@ test('eye trainer: play, survive reload, score a round and unlock levels', async
   await expect(page.locator('#vtResumed')).toContainText('restored');
   await expect(page.locator('#vtRound')).toHaveText('Round 1/5');
 
+  await page.locator('#vtHint').click();
+  await expect(page.locator('#vtHintText')).toContainText('at most 2★');
+  await expect(page.locator('#vtHint')).toBeHidden();
   await page.locator('#vtLock').click();
   await expect(page.locator('#vtResult')).toBeVisible();
+  await expect(page.locator('#vtResultStars')).toHaveText(/☆/);
   await expect(page.locator('#vtResultList li')).toHaveCount(1);
   await expect(page.locator('#vtResultList li')).toContainText('Exposure');
   await expect(page.locator('#vtGoal-exposure')).toBeVisible();

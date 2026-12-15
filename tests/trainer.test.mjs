@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 // trainer.js keeps its game math free of the DOM, so the real production file runs here unchanged.
 const ctx = vm.createContext({ Math, Number, Object, Array, Float32Array, Uint8ClampedArray, Uint32Array, JSON });
-vm.runInContext(readFileSync(new URL('../trainer.js', import.meta.url), 'utf8') + '\n;globalThis.api={vtApply,vtDifference,vtScore,vtStars,vtRandom,vtMakeTarget,vtToolVerdict,vtUnlockedCount,vtValidState,VT_LEVELS,VT_TOOLS,VT_ROUNDS,VT_UNLOCK,VT_TEXT};', ctx);
+vm.runInContext(readFileSync(new URL('../trainer.js', import.meta.url), 'utf8') + '\n;globalThis.api={vtHintDirection,vtApply,vtDifference,vtScore,vtStars,vtRandom,vtMakeTarget,vtToolVerdict,vtUnlockedCount,vtValidState,VT_LEVELS,VT_TOOLS,VT_ROUNDS,VT_UNLOCK,VT_TEXT};', ctx);
 const api = ctx.api;
 const zero = { exposure: 0, contrast: 0, temp: 0, saturation: 0 };
 function image() { // gray ramp plus a few saturated colors
@@ -84,4 +84,18 @@ test('stored trainer state is validated and never trusted blindly', () => {
   assert.equal(s.run.target.exposure, 2);
   assert.equal(api.vtValidState({ v: 1, run: { level: 0, round: 5, stars: [1, 1, 1, 1, 1], scene: 0, seed: 1, target: {}, params: {} } }).run, null);
   assert.equal(api.vtValidState({ v: 1, run: { level: 0, round: 5, done: true, stars: [1, 1, 1, 1, 1], scene: 0, seed: 1, target: {}, params: {} } }).run.round, 5);
+});
+
+test('targets land on round, findable values', () => {
+  for (let seed = 1; seed < 100; seed++) {
+    const t = api.vtMakeTarget(api.VT_LEVELS[6], api.vtRandom(seed));
+    assert.equal(Math.round(t.exposure * 4), t.exposure * 4);
+    for (const tool of ['contrast', 'temp', 'saturation']) assert.equal(Math.abs(t[tool] % 10), 0);
+  }
+});
+test('hint tells which way the target is', () => {
+  assert.equal(api.vtHintDirection('exposure', 0, 1), 'up');
+  assert.equal(api.vtHintDirection('temp', 30, -10), 'down');
+  assert.equal(api.vtHintDirection('saturation', 25, 30), 'near');
+  assert.equal(api.vtStars(api.vtScore(3.8)), 3, '0.1 EV miss still three stars');
 });

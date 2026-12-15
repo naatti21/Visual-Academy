@@ -6,15 +6,16 @@
 // The pure functions at the top have no DOM access so tests can run them in Node.
 
 const VT_KEY = 'visual-academy-trainer-01';
-const VT_W = 480, VT_H = 270, VT_ROUNDS = 5, VT_UNLOCK = 8;
+const VT_W = 480, VT_H = 270, VT_ROUNDS = 5, VT_UNLOCK = 7;
 
 // Ranges follow common editors loosely: exposure in EV stops, the rest in -100…100 style units.
-// `range` = magnitude used for targets, `tol` = "spot on" tolerance in the round feedback.
+// `range` = magnitude used for targets, `snap` = targets land on round values (+0.75 EV, +30) so they are
+// findable by eye, `tol` = "spot on" tolerance in the round feedback.
 const VT_TOOLS = {
-  exposure:   { min: -2,  max: 2,  step: 0.05, range: [0.35, 1.3], tol: 0.15 },
-  contrast:   { min: -50, max: 50, step: 1,    range: [18, 45],    tol: 7 },
-  temp:       { min: -60, max: 60, step: 1,    range: [12, 40],    tol: 7 },
-  saturation: { min: -80, max: 80, step: 1,    range: [28, 65],    tol: 10 },
+  exposure:   { min: -2,  max: 2,  step: 0.05, range: [0.5, 1.25], snap: 0.25, tol: 0.15 },
+  contrast:   { min: -50, max: 50, step: 1,    range: [20, 45],    snap: 10,   tol: 7 },
+  temp:       { min: -60, max: 60, step: 1,    range: [15, 40],    snap: 10,   tol: 7 },
+  saturation: { min: -80, max: 80, step: 1,    range: [30, 60],    snap: 10,   tol: 10 },
 };
 const VT_TOOL_ORDER = ['exposure', 'contrast', 'temp', 'saturation'];
 
@@ -78,12 +79,18 @@ function vtDifference(a, b) {
   }
   return count ? sum / count : 0;
 }
-// A difference of ~1 level is invisible on a phone and still scores 100. Calibrated so that
-// missing exposure by 0.1 EV or contrast/temperature/saturation by ~10 still earns three stars.
+// A difference of ~2 levels is invisible on a phone and still scores 100. Calibrated (after Teemu's
+// first play: "hankalaa") so that missing exposure by 0.1 EV or the other tools by ~10 earns three stars,
+// and 0.3 EV still earns two.
 function vtScore(diff) {
-  return Math.max(0, Math.min(100, Math.round(100 * Math.exp(-Math.max(0, diff - 1) / 20))));
+  return Math.max(0, Math.min(100, Math.round(100 * Math.exp(-Math.max(0, diff - 2) / 28))));
 }
-function vtStars(score) { return score >= 85 ? 3 : score >= 65 ? 2 : score >= 40 ? 1 : 0; }
+function vtStars(score) { return score >= 80 ? 3 : score >= 60 ? 2 : score >= 35 ? 1 : 0; }
+// Hint: which way each tool still has to go. Using it caps the round at two stars.
+function vtHintDirection(tool, yours, target) {
+  const d = (target || 0) - (yours || 0);
+  return Math.abs(d) <= VT_TOOLS[tool].tol ? 'near' : d > 0 ? 'up' : 'down';
+}
 
 function vtRandom(seed) {
   seed = seed >>> 0;
@@ -96,13 +103,13 @@ function vtMakeTarget(level, rnd) {
     if (level.zeroChance && rnd() < level.zeroChance) continue;
     const def = VT_TOOLS[tool], [lo, hi] = def.range;
     const v = (lo + rnd() * (hi - lo)) * (rnd() < 0.5 ? -1 : 1);
-    target[tool] = Math.round(v / def.step) * def.step;
-    if (tool === 'exposure') target[tool] = Math.round(target[tool] * 100) / 100;
+    target[tool] = Math.round(Math.round(v / def.snap) * def.snap * 100) / 100;
     changed++;
   }
   if (!changed) { // Never a round where nothing changed.
     const tool = level.tools[Math.floor(rnd() * level.tools.length)];
-    target[tool] = VT_TOOLS[tool].range[1] * (rnd() < 0.5 ? -1 : 1);
+    const def = VT_TOOLS[tool];
+    target[tool] = Math.floor(def.range[1] / def.snap) * def.snap * (rnd() < 0.5 ? -1 : 1);
   }
   return target;
 }
@@ -147,7 +154,7 @@ function vtValidState(raw) {
       Number.isInteger(run.scene) && run.scene >= 0 && Number.isFinite(run.seed)) {
     const target = vtValidParams(run.target), params = vtValidParams(run.params);
     if (target && params) state.run = { level: run.level, round: run.round, stars: run.stars.slice(), scene: run.scene,
-      seed: run.seed >>> 0, target, params, done: run.done === true, streak: Math.max(0, Math.round(Number(run.streak) || 0)) };
+      seed: run.seed >>> 0, target, params, done: run.done === true, hinted: run.hinted === true, streak: Math.max(0, Math.round(Number(run.streak) || 0)) };
   }
   return state;
 }
@@ -169,6 +176,11 @@ const VT_TEXT = {
     summaryTitle: 'Level complete', summaryStars: (s, m) => `${s} / ${m} stars`, unlocked: 'New level unlocked!',
     needMore: n => `Get ${n}★ to unlock the next level.`, retry: 'Play again', nextLevel: 'Next level →', toMap: 'All levels',
     resumed: 'Your unfinished round was restored.',
+    hint: '💡 Hint (max 2★)', hintUsed: 'Hint used: this round gives at most 2★.',
+    hintDir: { exposure: { up: 'The target is brighter', down: 'The target is darker', near: 'Exposure is already close' },
+      contrast: { up: 'The target has more contrast', down: 'The target is flatter', near: 'Contrast is already close' },
+      temp: { up: 'The target is warmer', down: 'The target is cooler', near: 'Temperature is already close' },
+      saturation: { up: 'The target has stronger colors', down: 'The target has paler colors', near: 'Saturation is already close' } },
     honest: 'Score = measured pixel difference to this target, not a judgement of taste. Several looks can be good in your own photos.',
     levels: { exposure: 'Exposure', contrast: 'Contrast', light: 'Light & contrast', temp: 'White balance', saturation: 'Saturation', color: 'Color together', all: 'All tools' },
     levelTags: { exposure: 'Brightness and where the histogram sits', contrast: 'Tonal separation and histogram width', light: 'Two tools at once', temp: 'Cool or warm?', saturation: 'How strong the colors are', color: 'Temperature + saturation', all: 'Four tools, some are traps' },
@@ -220,6 +232,11 @@ const VT_TEXT = {
     summaryTitle: 'Taso pelattu', summaryStars: (s, m) => `${s} / ${m} tähteä`, unlocked: 'Uusi taso auki!',
     needMore: n => `Seuraava taso aukeaa ${n} tähdellä.`, retry: 'Pelaa uudelleen', nextLevel: 'Seuraava taso →', toMap: 'Kaikki tasot',
     resumed: 'Keskeneräinen kierros palautettiin.',
+    hint: '💡 Vihje (enintään 2★)', hintUsed: 'Vihje käytetty: tästä kierroksesta saa enintään 2★.',
+    hintDir: { exposure: { up: 'Tavoite on kirkkaampi', down: 'Tavoite on tummempi', near: 'Valotus on jo lähellä' },
+      contrast: { up: 'Tavoitteessa on enemmän kontrastia', down: 'Tavoite on latteampi', near: 'Kontrasti on jo lähellä' },
+      temp: { up: 'Tavoite on lämpimämpi', down: 'Tavoite on kylmempi', near: 'Lämpötila on jo lähellä' },
+      saturation: { up: 'Tavoitteen värit ovat voimakkaammat', down: 'Tavoitteen värit ovat haaleammat', near: 'Kylläisyys on jo lähellä' } },
     honest: 'Pisteet = pikseleistä mitattu ero tähän tavoitteeseen, ei makuarvio. Omissa kuvissa moni ratkaisu voi olla hyvä.',
     levels: { exposure: 'Valotus', contrast: 'Kontrasti', light: 'Valo ja kontrasti', temp: 'Valkotasapaino', saturation: 'Kylläisyys', color: 'Värit yhdessä', all: 'Kaikki työkalut' },
     levelTags: { exposure: 'Kirkkaus ja histogrammin paikka', contrast: 'Sävyjen erot ja histogrammin leveys', light: 'Kaksi työkalua yhtä aikaa', temp: 'Kylmä vai lämmin?', saturation: 'Kuinka voimakkaat värit', color: 'Lämpötila + kylläisyys', all: 'Neljä työkalua, osa on ansoja' },
@@ -420,7 +437,7 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
     run.scene = pool[Math.floor(rnd() * pool.length)];
     run.target = vtMakeTarget(level(), rnd);
     run.params = { exposure: 0, contrast: 0, temp: 0, saturation: 0 };
-    run.done = false;
+    run.done = false; run.hinted = false;
   }
   function startLevel(i) {
     run = { level: i, round: 0, stars: [], streak: 0 };
@@ -451,6 +468,13 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
     }
     updateOutputs();
   }
+  function renderHint() {
+    const box = $t('vtHintText'), T = L();
+    $t('vtHint').hidden = locked || run.hinted;
+    box.hidden = !run.hinted || locked;
+    if (run.hinted && !locked) box.textContent = level().tools
+      .map(tool => T.hintDir[tool][vtHintDirection(tool, run.params[tool], run.target[tool])]).join(' · ') + '. ' + T.hintUsed;
+  }
   function updateOutputs() {
     for (const tool of level().tools) {
       const t = L().tools[tool], out = $t('vtOut-' + tool);
@@ -462,12 +486,13 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
         goal.title = `${L().goal}: ${t.fmt(run.target[tool])}`;
       }
     }
+    renderHint();
   }
 
   function lockIn() {
     if (locked) return;
     locked = true; render();
-    const diff = vtDifference(yoursPx, targetPx), score = vtScore(diff), stars = vtStars(score);
+    const diff = vtDifference(yoursPx, targetPx), score = vtScore(diff), stars = Math.min(run.hinted ? 2 : 3, vtStars(score));
     run.stars.push(stars);
     run.streak = stars >= 2 ? (run.streak || 0) + 1 : 0;
     state.xp += score;
@@ -604,6 +629,7 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
     if (run && run.level === i) { introShown = true; resumed = false; showPlay(); } else startLevel(i); });
   $t('vtStart').addEventListener('click', () => { introShown = true; showPlay(); });
   $t('vtLock').addEventListener('click', lockIn);
+  $t('vtHint').addEventListener('click', () => { if (locked || !run) return; run.hinted = true; save(); renderHint(); });
   $t('vtNext').addEventListener('click', nextRound);
   $t('vtReset').addEventListener('click', () => { if (locked) return; run.params = { exposure: 0, contrast: 0, temp: 0, saturation: 0 }; buildSliders(); queueSave(); requestRender(); });
   $t('vtBack').addEventListener('click', () => { if (locked) nextRoundSilently(); save(); show('map'); });
