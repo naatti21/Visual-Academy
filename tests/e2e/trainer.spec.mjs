@@ -27,6 +27,12 @@ test('eye trainer: play, survive reload, score a round and unlock levels', async
   await expect(page.locator('#vtGoal-exposure')).toBeVisible();
   await expect(page.locator('#vt-exposure')).toBeDisabled();
   const stars = await page.locator('#vtRunStars').innerText();
+  // Result feedback follows a language switch, not only the static labels.
+  await page.locator('#langSelect').selectOption('fi');
+  await expect(page.locator('#vtResultList li')).toContainText('Valotus');
+  await expect(page.locator('#vtNext')).toHaveText('Seuraava kierros →');
+  await page.locator('#langSelect').selectOption('en');
+  await expect(page.locator('#vtResultList li')).toContainText('Exposure');
 
   // A scored round is never replayed after reload.
   await page.reload();
@@ -37,6 +43,14 @@ test('eye trainer: play, survive reload, score a round and unlock levels', async
   await page.locator('#langSelect').selectOption('fi');
   await expect(page.locator('#vtLock')).toHaveText('Lukitse arvaus');
   await expect(page.locator('#vtRound')).toHaveText('Kierros 2/5');
+  // Leaving to the level map and picking the same level continues the run instead of restarting it.
+  await page.locator('#vt-exposure').fill('0.3');
+  await page.locator('#vtBack').click();
+  await expect(page.locator('[data-level="0"] .vt-best')).toContainText('Jatka 2/5');
+  await page.locator('[data-level="0"]').click();
+  await expect(page.locator('#vtRound')).toHaveText('Kierros 2/5');
+  await expect(page.locator('#vtOut-exposure')).toHaveText('+0,30 EV');
+  await expect(page.locator('#vtRunStars')).toHaveText(stars);
 
   for (let r = 2; r <= 5; r++) { await page.locator('#vtLock').click(); await page.locator('#vtNext').click(); }
   await expect(page.locator('#vtSummary')).toBeVisible();

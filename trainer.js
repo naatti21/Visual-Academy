@@ -158,7 +158,7 @@ const VT_TEXT = {
     modeLessons: 'Lessons', modeTrainer: 'Eye trainer',
     mapKicker: 'GAME · EYE TRAINER', mapTitle: 'Match the edit',
     mapLead: 'The left half is the target, the right half is your edit. Move the sliders until the seam disappears. These are the same tools every photo editor has.',
-    xp: 'XP', bestStreak: 'Best streak', locked: n => `Unlocks with ${n}★ from the previous level`, play: 'Play', replay: 'Play again',
+    xp: 'XP', bestStreak: 'Best streak', continueRun: (r, n) => `▶ Continue ${r}/${n}`, locked: n => `Unlocks with ${n}★ from the previous level`, play: 'Play', replay: 'Play again',
     level: 'Level', round: (r, n) => `Round ${r}/${n}`, back: '← Levels',
     target: 'TARGET', yours: 'YOU', holdTarget: 'Hold: whole target', holdYours: 'Hold: whole yours', histTarget: 'Target', histYours: 'You',
     lock: 'Lock in my guess', next: 'Next round →', finish: 'See results →', reset: '↺ Reset',
@@ -209,7 +209,7 @@ const VT_TEXT = {
     modeLessons: 'Oppitunnit', modeTrainer: 'Silmätreeni',
     mapKicker: 'PELI · SILMÄTREENI', mapTitle: 'Osu samaan säätöön',
     mapLead: 'Vasen puolisko on tavoite, oikea on sinun säätösi. Liikuta liukusäätimiä, kunnes sauma katoaa. Samat työkalut löytyvät jokaisesta kuvankäsittelyohjelmasta.',
-    xp: 'XP', bestStreak: 'Paras putki', locked: n => `Avautuu, kun edellisestä tasosta on ${n}★`, play: 'Pelaa', replay: 'Pelaa uudelleen',
+    xp: 'XP', bestStreak: 'Paras putki', continueRun: (r, n) => `▶ Jatka ${r}/${n}`, locked: n => `Avautuu, kun edellisestä tasosta on ${n}★`, play: 'Pelaa', replay: 'Pelaa uudelleen',
     level: 'Taso', round: (r, n) => `Kierros ${r}/${n}`, back: '← Tasot',
     target: 'TAVOITE', yours: 'SINÄ', holdTarget: 'Pidä: koko tavoite', holdYours: 'Pidä: koko oma', histTarget: 'Tavoite', histYours: 'Sinä',
     lock: 'Lukitse arvaus', next: 'Seuraava kierros →', finish: 'Katso tulos →', reset: '↺ Nollaa',
@@ -472,7 +472,16 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
     run.streak = stars >= 2 ? (run.streak || 0) + 1 : 0;
     state.xp += score;
     state.bestStreak = Math.max(state.bestStreak, run.streak);
-    const T = L();
+    lastResult = { score, diff, stars, last: run.round === VT_ROUNDS - 1 };
+    // Completed rounds advance immediately in storage so a reload never replays a scored round.
+    run.round++; run.done = true; save();
+    showPlay();
+  }
+  // Result texts are rebuilt from stored numbers, so a language switch also translates them.
+  let lastResult = null, lastSummary = null;
+  function renderResult() {
+    if (!lastResult || !run) return;
+    const T = L(), { score, diff, stars, last } = lastResult;
     const head = score >= 97 ? T.perfect : stars === 3 ? T.great : stars === 2 ? T.good : stars === 1 ? T.meh : T.miss;
     $t('vtResultHead').textContent = head;
     $t('vtResultStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
@@ -489,11 +498,14 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
     }
     $t('vtResultTip').textContent = tipTool ? T.tips[tipTool] : '';
     $t('vtStreak').textContent = run.streak >= 2 ? T.streak(run.streak) : '';
-    const last = run.round === VT_ROUNDS - 1;
     $t('vtNext').textContent = last ? T.finish : T.next;
-    // Completed rounds advance immediately in storage so a reload never replays a scored round.
-    run.round++; run.done = true; save();
-    showPlay();
+  }
+  function renderSummary() {
+    if (!lastSummary) return;
+    const T = L(), { levelIndex, total, unlocked, nextLocked } = lastSummary;
+    $t('vtSummaryTitle').textContent = `${T.summaryTitle}: ${T.levels[VT_LEVELS[levelIndex].id]}`;
+    $t('vtSummaryStars').textContent = T.summaryStars(total, VT_ROUNDS * 3);
+    $t('vtSummaryNote').textContent = unlocked ? T.unlocked : nextLocked ? T.needMore(VT_UNLOCK) : '';
   }
   function nextRound() {
     if (run.round >= VT_ROUNDS) return finishLevel();
@@ -503,11 +515,9 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
     const total = run.stars.reduce((a, b) => a + b, 0), lv = level();
     const before = vtUnlockedCount(state.best);
     state.best[lv.id] = Math.max(state.best[lv.id] || 0, total);
-    const after = vtUnlockedCount(state.best), T = L();
-    $t('vtSummaryTitle').textContent = `${T.summaryTitle}: ${T.levels[lv.id]}`;
-    $t('vtSummaryStars').textContent = T.summaryStars(total, VT_ROUNDS * 3);
-    const nextLocked = run.level < VT_LEVELS.length - 1 && after <= run.level + 1;
-    $t('vtSummaryNote').textContent = after > before ? T.unlocked : nextLocked ? T.needMore(VT_UNLOCK) : '';
+    const after = vtUnlockedCount(state.best);
+    lastSummary = { levelIndex: run.level, total, unlocked: after > before, nextLocked: run.level < VT_LEVELS.length - 1 && after <= run.level + 1 };
+    renderSummary();
     $t('vtSummaryNextLevel').hidden = !(run.level + 1 < VT_LEVELS.length && run.level + 1 < after);
     $t('vtSummaryNextLevel').dataset.level = run.level + 1;
     $t('vtSummaryRetry').dataset.level = run.level;
@@ -543,6 +553,7 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
       return;
     }
     $t('vtResult').hidden = !locked;
+    if (locked) renderResult();
     $t('vtLock').hidden = locked;
     $t('vtReset').disabled = locked;
     if (!sourcePx || canvas.dataset.round !== `${run.seed}`) { canvas.dataset.round = `${run.seed}`; prepareRound(); }
@@ -561,7 +572,9 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
       b.querySelector('.vt-num').textContent = isOpen ? String(i + 1).padStart(2, '0') : '🔒';
       b.querySelector('strong').textContent = T.levels[lv.id];
       b.querySelector('small').textContent = isOpen ? T.levelTags[lv.id] : T.locked(VT_UNLOCK);
-      b.querySelector('.vt-best').textContent = isOpen ? `${best}/${VT_ROUNDS * 3}★` : '';
+      const resumable = isOpen && run && run.level === i;
+      b.querySelector('.vt-best').textContent = resumable ? T.continueRun(Math.min(VT_ROUNDS, run.round + 1), VT_ROUNDS) : isOpen ? `${best}/${VT_ROUNDS * 3}★` : '';
+      b.classList.toggle('resumable', !!resumable);
       box.appendChild(b);
     });
   }
@@ -571,6 +584,7 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
     if (!$t('trainer').hidden) {
       if (!$t('vtPlay').hidden && run) showPlay();
       else if (!$t('vtMap').hidden) renderMap();
+      else if (!$t('vtSummary').hidden) renderSummary();
     }
   }
   function setMode(mode) {
@@ -584,7 +598,10 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
 
   // events
   document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
-  $t('vtLevels').addEventListener('click', e => { const b = e.target.closest('[data-level]'); if (b && !b.disabled) startLevel(Number(b.dataset.level)); });
+  $t('vtLevels').addEventListener('click', e => { const b = e.target.closest('[data-level]'); if (!b || b.disabled) return;
+    const i = Number(b.dataset.level);
+    // Picking the level that is in progress continues it; restarting is "Play again" on the summary.
+    if (run && run.level === i) { introShown = true; resumed = false; showPlay(); } else startLevel(i); });
   $t('vtStart').addEventListener('click', () => { introShown = true; showPlay(); });
   $t('vtLock').addEventListener('click', lockIn);
   $t('vtNext').addEventListener('click', nextRound);

@@ -118,3 +118,4 @@
 .vt-summary-actions .secondary-btn{padding:11px}
 @media(max-width:750px){.vt-game{display:block}.vt-picture{position:sticky;top:0;z-index:4;margin-bottom:10px;box-shadow:0 12px 20px #0006}.vt-holds{padding:6px 6px 0}.vt-holds button{min-height:32px;font-size:11px;padding:5px 6px}.vt-hist{padding:5px 6px 6px}.vt-hist canvas{height:34px}.vt-hist .legend{margin-top:2px}.vt-lead{font-size:13px}.vt-controls{padding:11px}}
 .vt-intro .section-label,.vt-map-head .kicker{text-transform:uppercase}
+.vt-level.resumable{border-color:#61abb0}.vt-level.resumable .vt-best{color:var(--aqua2)}
