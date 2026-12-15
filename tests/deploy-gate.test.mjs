@@ -27,6 +27,8 @@ test('Release requires a successful push test of the current main commit', () =>
 test('Pages artifact includes only PWA runtime and checks SHA again before deploy', () => {
   assert.match(workflow, /cp index\.html app\.js trainer\.js styles\.css sw\.js manifest\.webmanifest site\//);
   assert.match(workflow, /cp icons\/icon-192\.png icons\/icon-512\.png site\/icons\//);
+  assert.match(workflow, /mkdir -p site\/icons site\/assets/);
+  assert.match(workflow, /cp -R assets\/trainer site\/assets\//);
   assert.match(workflow, /uses: actions\/upload-pages-artifact@v3/);
   assert.match(workflow, /path: site/);
   assert.match(workflow, /needs: package/);

@@ -53,9 +53,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p site/icons
+          mkdir -p site/icons site/assets
           cp index.html app.js trainer.js styles.css sw.js manifest.webmanifest site/
           cp icons/icon-192.png icons/icon-512.png site/icons/
+          cp -R assets/trainer site/assets/
           test -s site/index.html
           test -s site/app.js
           test -s site/trainer.js
