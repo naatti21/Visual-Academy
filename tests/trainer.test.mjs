@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 // trainer.js keeps its game math free of the DOM, so the real production file runs here unchanged.
 const ctx = vm.createContext({ Math, Number, Object, Array, Float32Array, Uint8ClampedArray, Uint32Array, JSON });
-vm.runInContext(readFileSync(new URL('../trainer.js', import.meta.url), 'utf8') + '\n;globalThis.api={vtHintDirection,vtApply,vtDifference,vtScore,vtStars,vtRandom,vtMakeTarget,vtToolVerdict,vtUnlockedCount,vtValidState,VT_LEVELS,VT_TOOLS,VT_ROUNDS,VT_UNLOCK,VT_TEXT};', ctx);
+vm.runInContext(readFileSync(new URL('../trainer.js', import.meta.url), 'utf8') + '\n;globalThis.api={vtHintDirection,vtApply,vtDifference,vtScore,vtStars,vtRandom,vtMakeTarget,vtToolVerdict,vtUnlockedCount,vtValidState,vtPickScene,VT_SCENES,VT_LEVELS,VT_TOOLS,VT_ROUNDS,VT_UNLOCK,VT_TEXT};', ctx);
 const api = ctx.api;
 const zero = { exposure: 0, contrast: 0, temp: 0, saturation: 0 };
 function image() { // gray ramp plus a few saturated colors
@@ -98,4 +98,56 @@ test('hint tells which way the target is', () => {
   assert.equal(api.vtHintDirection('temp', 30, -10), 'down');
   assert.equal(api.vtHintDirection('saturation', 25, 30), 'near');
   assert.equal(api.vtStars(api.vtScore(3.8)), 3, '0.1 EV miss still three stars');
+});
+
+test('all levels have distinct photos, with drawings only in the first two tutorial rounds', () => {
+  const photos = new Set();
+  for (const [level, { id, tools, scenes }] of api.VT_LEVELS.entries()) {
+    assert.ok(new Set(scenes).size >= 2, id);
+    for (const index of scenes) {
+      const photo = api.VT_SCENES[index]?.photo;
+      assert.ok(photo, id);
+      photos.add(photo);
+      if (tools.includes('temp') || tools.includes('saturation')) assert.notEqual(photo, 'snow');
+    }
+    let previous;
+    for (let round = 0; round < api.VT_ROUNDS; round++) {
+      const scene = api.vtPickScene(level, round, () => 0, previous);
+      if (!level && round < 2) assert.equal(typeof api.VT_SCENES[scene].draw, 'function');
+      else assert.ok(scenes.includes(scene), id);
+      assert.notEqual(scene, previous);
+      previous = scene;
+    }
+  }
+  assert.deepEqual([...photos].sort(), ['city', 'food', 'interior', 'lake', 'portrait', 'snow']);
+});
+
+test('older drawings outside the tutorial resume on a stable photo without losing edits or stars', () => {
+  const saved = { v: 1, run: { level: 4, round: 2, stars: [3, 1], seed: 56, scene: 1,
+    params: { saturation: 17 }, target: { saturation: 30 } } };
+  const intro = { ...saved.run, level: 0, round: 1, stars: [3], scene: 2 };
+  assert.equal(api.vtValidState({ v: 1, run: intro }).run.scene, 2);
+  const { run } = api.vtValidState(saved);
+  assert.ok(api.VT_LEVELS[4].scenes.includes(run.scene));
+  assert.equal(api.vtValidState({ v: 1, run }).run.scene, run.scene);
+  assert.equal(run.params.saturation, 17);
+  assert.equal(run.target.saturation, 30);
+  assert.deepEqual([...run.stars], [3, 1]);
+});
+
+test('trainer assets are local, small, credited and included in the offline cache', () => {
+  const read = path => readFileSync(new URL('../' + path, import.meta.url));
+  const sw = read('sw.js').toString(), credits = read('assets/trainer/CREDITS.md').toString();
+  for (const { photo } of api.VT_SCENES.filter(scene => scene.photo)) {
+    const path = 'assets/trainer/' + photo + '.webp', file = read(path);
+    assert.ok(file.length <= 250000, path);
+    assert.equal(file.toString('ascii', 8, 12), 'WEBP');
+    assert.ok(credits.includes(photo + '.webp | AI-generated'));
+    assert.ok(sw.includes('./' + path), path);
+  }
+  for (const name of ['exposure', 'contrast', 'temperature', 'saturation']) {
+    const path = 'assets/trainer/icons/' + name + '.svg', file = read(path);
+    assert.ok(file.length < 5000 && file.includes('currentColor'), path);
+    assert.ok(sw.includes('./' + path), path);
+  }
 });

@@ -73,7 +73,10 @@
 .vt-intro{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:13px}
 .vt-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:9px;margin:9px 0 4px}
 .vt-card{background:#192c3d;border:1px solid #3a5568;border-radius:11px;padding:11px 12px}
+.vt-card h4,.vt-slider-head label{display:flex;align-items:center;gap:7px}
+.vt-icon{display:inline-block;flex:none;width:1.25em;height:1.25em;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
 .vt-card h4{margin:0 0 5px;font-size:16px;color:var(--aqua2)}
+.vt-preview{display:block;width:100%;max-width:360px;height:auto;margin:8px 0;border-radius:6px}
 .vt-card p{margin:0 0 6px;font-size:13px;color:#d8e6ef}
 .vt-card .where{font-size:11px;color:var(--muted);margin:0}
 .vt-game{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:16px;align-items:start}
@@ -91,7 +94,7 @@
 .vt-target-box{background:#f4be78}
 .vt-controls{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:12px}
 .vt-sliders{display:grid;gap:12px}
-.vt-slider-head{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:700}
+.vt-slider-head{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700}
 .vt-slider-head output{font-variant-numeric:tabular-nums;color:var(--aqua2);font-size:13px}
 .vt-track{position:relative;padding:4px 0}
 .vt-track input{width:100%;margin:0;height:32px;accent-color:var(--aqua);touch-action:pan-y}

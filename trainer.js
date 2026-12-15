@@ -19,18 +19,34 @@ const VT_TOOLS = {
 };
 const VT_TOOL_ORDER = ['exposure', 'contrast', 'temp', 'saturation'];
 
+// Scene indices are part of saved runs. Keep the three original slots and append new ones.
+const VT_SCENES = [
+  { draw: vtHarbor }, { draw: vtMarket }, { draw: vtForest },
+  { photo: 'snow' }, { photo: 'interior' }, { photo: 'lake' },
+  { photo: 'portrait' }, { photo: 'food' }, { photo: 'city' },
+];
+function vtPhotos(...names) {
+  return names.map(name => VT_SCENES.findIndex(scene => scene.photo === name));
+}
+
 // One phenomenon first, then combinations (APP-SPEC: "Yksi ilmiö ensin, sitten yhdistäminen").
 const VT_LEVELS = [
-  { id: 'exposure',   tools: ['exposure'] },
-  { id: 'contrast',   tools: ['contrast'] },
-  { id: 'light',      tools: ['exposure', 'contrast'] },
-  // Color levels use the colorful scenes only: the misty forest has too little color to judge.
-  { id: 'temp',       tools: ['temp'], scenes: [0, 1] },
-  { id: 'saturation', tools: ['saturation'], scenes: [0, 1] },
-  { id: 'color',      tools: ['temp', 'saturation'], scenes: [0, 1] },
+  { id: 'exposure',   tools: ['exposure'], scenes: vtPhotos('snow', 'interior', 'lake', 'city') },
+  { id: 'contrast',   tools: ['contrast'], scenes: vtPhotos('city', 'snow', 'portrait', 'interior') },
+  { id: 'light',      tools: ['exposure', 'contrast'], scenes: vtPhotos('interior', 'lake', 'city', 'snow') },
+  { id: 'temp',       tools: ['temp'], scenes: vtPhotos('interior', 'food', 'portrait', 'lake') },
+  { id: 'saturation', tools: ['saturation'], scenes: vtPhotos('food', 'portrait', 'lake') },
+  { id: 'color',      tools: ['temp', 'saturation'], scenes: vtPhotos('food', 'portrait', 'lake', 'interior') },
   // In the final level some tools are left untouched on purpose: knowing what NOT to adjust is a skill.
-  { id: 'all',        tools: ['exposure', 'contrast', 'temp', 'saturation'], zeroChance: 0.3 },
+  { id: 'all',        tools: VT_TOOL_ORDER, scenes: vtPhotos('food', 'portrait', 'lake', 'interior', 'city'), zeroChance: 0.3 },
 ];
+function vtScenePool(level, round) {
+  return level === 0 && round < 2 ? [0, 1, 2] : VT_LEVELS[level].scenes;
+}
+function vtPickScene(level, round, rnd, previous) {
+  const pool = vtScenePool(level, round).filter(i => i !== previous);
+  return pool[Math.floor(rnd() * pool.length)];
+}
 
 const VT_LIN = Float32Array.from({ length: 256 }, (_, i) => {
   const c = i / 255;
@@ -153,7 +169,10 @@ function vtValidState(raw) {
       Array.isArray(run.stars) && run.stars.length === run.round && run.stars.every(s => [0, 1, 2, 3].includes(s)) &&
       Number.isInteger(run.scene) && run.scene >= 0 && Number.isFinite(run.seed)) {
     const target = vtValidParams(run.target), params = vtValidParams(run.params);
-    if (target && params) state.run = { level: run.level, round: run.round, stars: run.stars.slice(), scene: run.scene,
+    // Older runs may refer to a drawing outside the intro. Keep the same target, edits and progress.
+    const pool = vtScenePool(run.level, run.round);
+    const scene = run.done || pool.includes(run.scene) ? run.scene : pool[(run.seed >>> 0) % pool.length];
+    if (target && params) state.run = { level: run.level, round: run.round, stars: run.stars.slice(), scene,
       seed: run.seed >>> 0, target, params, done: run.done === true, hinted: run.hinted === true, streak: Math.max(0, Math.round(Number(run.streak) || 0)) };
   }
   return state;
@@ -363,7 +382,6 @@ function vtForest(c) {
   if (typeof drawForest === 'function' && typeof source !== 'undefined') { drawForest(); c.drawImage(source, 0, 0, VT_W, VT_H); return true; }
   return false;
 }
-const VT_SCENES = [vtHarbor, vtMarket, vtForest];
 
 // ---------------------------------------------------------------- UI
 if (typeof document !== 'undefined' && document.getElementById('trainer')) (() => {
@@ -389,12 +407,37 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
   let saveTimer = null;
   const queueSave = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 350); };
 
-  function sceneCount() { return (typeof drawForest === 'function') ? VT_SCENES.length : 2; }
+  // Start loading during the tool intro. Only request photos selected for play.
+  const photos = new Map();
+  function loadPhoto(index) {
+    const { photo } = VT_SCENES[index];
+    if (!photo) return null;
+    if (!photos.has(index)) {
+      const image = new Image();
+      photos.set(index, image);
+      image.onload = () => {
+        // A late response must not change another round, its sliders or an already scored result.
+        if (run && !locked && run.scene === index && canvas.dataset.round === String(run.seed)) {
+          buildScene(index, run.seed);
+          render();
+        }
+      };
+      image.onerror = () => photos.delete(index);
+      image.src = './assets/trainer/' + photo + '.webp';
+    }
+    return photos.get(index);
+  }
   function buildScene(index, seed) {
     sctx.clearRect(0, 0, VT_W, VT_H);
-    const fn = VT_SCENES[index] || vtHarbor;
-    if (fn(sctx, vtRandom(seed)) === false) vtHarbor(sctx, vtRandom(seed));
+    const image = loadPhoto(index);
+    if (image?.complete && image.naturalWidth) {
+      sctx.drawImage(image, 0, 0, VT_W, VT_H);
+    } else {
+      const draw = VT_SCENES[index].draw || vtMarket;
+      if (draw(sctx, vtRandom(seed)) === false) vtHarbor(sctx, vtRandom(seed));
+    }
     sourcePx = sctx.getImageData(0, 0, VT_W, VT_H).data;
+    targetPx = vtApply(sourcePx, run.target);
   }
   function lumaBins(px) {
     const bins = new Uint32Array(64);
@@ -433,8 +476,8 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
   function newRound() {
     run.seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
     const rnd = vtRandom(run.seed);
-    const pool = (level().scenes || [0, 1, 2]).filter(i => i < sceneCount());
-    run.scene = pool[Math.floor(rnd() * pool.length)];
+    run.scene = vtPickScene(run.level, run.round, rnd, run.scene);
+    loadPhoto(run.scene);
     run.target = vtMakeTarget(level(), rnd);
     run.params = { exposure: 0, contrast: 0, temp: 0, saturation: 0 };
     run.done = false; run.hinted = false;
@@ -445,18 +488,44 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
   }
   function prepareRound() {
     buildScene(run.scene, run.seed);
-    targetPx = vtApply(sourcePx, run.target);
     buildSliders(); render();
+  }
+
+  function toolHeading(el, tool) {
+    const icon = document.createElement('span');
+    icon.className = 'vt-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    const file = tool === 'temp' ? 'temperature' : tool;
+    icon.style.setProperty('--icon', 'url("./assets/trainer/icons/' + file + '.svg")');
+    el.append(icon, L().tools[tool].name);
+  }
+
+  // Three small illustrations of the same view at low, neutral and high settings.
+  function toolPreview(tool) {
+    const preview = document.createElement('canvas');
+    preview.className = 'vt-preview';
+    preview.setAttribute('aria-hidden', 'true');
+    preview.width = VT_W; preview.height = VT_H / 3;
+    const c = preview.getContext('2d'), w = VT_W / 3, h = VT_H / 3;
+    const draw = tool === 'saturation' ? vtMarket : vtHarbor;
+    draw(sctx, vtRandom(42));
+    c.drawImage(scratch, 0, 0, w, h);
+    const pixels = c.getImageData(0, 0, w, h);
+    const strength = VT_TOOLS[tool].range[1];
+    [-strength, 0, strength].forEach((value, i) => {
+      c.putImageData(new ImageData(vtApply(pixels.data, { [tool]: value }), w, h), i * w, 0);
+    });
+    return preview;
   }
 
   function buildSliders() {
     const box = $t('vtSliders'); box.replaceChildren();
     for (const tool of level().tools) {
-      const def = VT_TOOLS[tool], t = L().tools[tool];
+      const def = VT_TOOLS[tool];
       const row = document.createElement('div'); row.className = 'vt-slider';
       row.innerHTML = `<div class="vt-slider-head"><label for="vt-${tool}"></label><output id="vtOut-${tool}"></output></div>
         <div class="vt-track"><input type="range" id="vt-${tool}" min="${def.min}" max="${def.max}" step="${def.step}"><span class="vt-goal" id="vtGoal-${tool}" hidden></span></div>`;
-      row.querySelector('label').textContent = t.name;
+      toolHeading(row.querySelector('label'), tool);
       const input = row.querySelector('input');
       input.value = run.params[tool];
       input.disabled = locked;
@@ -571,7 +640,9 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
       for (const tool of lv.tools) {
         const t = T.tools[tool], card = document.createElement('article'); card.className = 'vt-card';
         card.innerHTML = '<h4></h4><p class="what"></p><p class="see"></p><p class="where"></p>';
-        card.querySelector('h4').textContent = t.name; card.querySelector('.what').textContent = t.what;
+        toolHeading(card.querySelector('h4'), tool);
+        card.querySelector('h4').after(toolPreview(tool));
+        card.querySelector('.what').textContent = t.what;
         card.querySelector('.see').textContent = t.see; card.querySelector('.where').textContent = t.where;
         box.appendChild(card);
       }
