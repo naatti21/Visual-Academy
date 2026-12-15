@@ -9,8 +9,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=0.3.0">
-  <title>Visual Academy · Light Lab 0.3.0</title>
+  <link rel="stylesheet" href="./styles.css?v=0.3.1">
+  <title>Visual Academy · Light Lab 0.3.1</title>
 </head>
 <body>
   <main class="app">
@@ -25,6 +25,7 @@
       <button type="button" class="mode-tab active" data-mode="lessons" aria-pressed="true"><span aria-hidden="true">📘</span> <span data-vt="modeLessons">Lessons</span></button>
       <button type="button" class="mode-tab" data-mode="trainer" aria-pressed="false"><span aria-hidden="true">🎯</span> <span data-vt="modeTrainer">Eye trainer</span></button>
     </nav>
+    <a class="module00" id="module00Link" href="./lessons/00a.html"><span class="m00-text"><span class="kicker" data-i18n="m00Kicker">MODULE 00 · READING AN IMAGE</span><strong data-i18n="m00Title">Same image, different purpose</strong><small data-i18n="m00Body">Composition and cropping: decide what to keep before you edit anything. 5 short steps.</small></span><span class="m00-open" data-i18n="m00Open">Open lesson →</span></a>
     <section class="intro"><div><span class="kicker" data-i18n="module">MODULE 01 · LIGHT</span><h2 data-i18n="lead">Discover what your edits really do.</h2></div><span class="duration" data-i18n="duration">YOUR PACE</span></section>
     <nav class="lesson-tabs" id="lessonTabs" aria-label="Lessons">
       <button class="lesson-tab active" type="button" data-lesson="0"><span class="tab-number">01</span><span data-i18n="tab0">Hidden details</span><span class="tab-tick" id="tick0"></span></button>
@@ -109,7 +110,7 @@
         <div class="vt-summary-actions"><button id="vtSummaryNextLevel" type="button" class="primary-btn" data-vt="nextLevel">Next level →</button><button id="vtSummaryRetry" type="button" class="secondary-btn" data-vt="retry">Play again</button><button id="vtSummaryMap" type="button" class="secondary-btn" data-vt="toMap">All levels</button></div>
       </div>
     </section>
-    <footer class="site-footer"><span data-i18n="privacy">Local-first, no account. Progress stays on this device until exported.</span><span>v0.3.0 · TEST</span></footer>
+    <footer class="site-footer"><span data-i18n="privacy">Local-first, no account. Progress stays on this device until exported.</span><span>v0.3.1 · TEST</span></footer>
     <dialog id="settingsDialog" class="settings-modal" aria-labelledby="settingsHeading">
       <div class="settings-head"><h2 id="settingsHeading" data-i18n="settings">Settings</h2><button id="closeSettings" type="button" class="close-settings" aria-label="Close" data-i18n-aria="close">×</button></div>
       <p data-i18n="settingsDescription">Learning progress stays on this device. Save a backup file or restore one here.</p>
@@ -140,7 +141,7 @@
       </details>
     </dialog>
   </main>
-  <script src="./app.js?v=0.3.0" defer></script>
-  <script src="./trainer.js?v=0.3.0" defer></script>
+  <script src="./app.js?v=0.3.1" defer></script>
+  <script src="./trainer.js?v=0.3.1" defer></script>
 </body>
 </html>

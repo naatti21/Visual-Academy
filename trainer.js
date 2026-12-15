@@ -616,7 +616,7 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
     state.mode = mode; save();
     const trainer = mode === 'trainer';
     document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('active', b.dataset.mode === mode); b.setAttribute('aria-pressed', String(b.dataset.mode === mode)); });
-    for (const sel of ['.intro', '.lesson-tabs', '.workspace', '.footnote']) document.querySelectorAll(sel).forEach(el => { el.hidden = trainer; });
+    for (const sel of ['.intro', '.module00', '.lesson-tabs', '.workspace', '.footnote']) document.querySelectorAll(sel).forEach(el => { el.hidden = trainer; });
     $t('trainer').hidden = !trainer;
     if (trainer) { if (run) showPlay(); else show('map'); }
   }
