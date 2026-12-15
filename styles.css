@@ -47,3 +47,76 @@
 .visibility-result{border:1px solid #5b7e87;border-radius:8px;background:#213a48;padding:10px;color:#e7f5fa!important}
 .visibility-result[hidden]{display:none}
 .visibility-content .visibility-note{font-size:11px;color:#bacbd7}
+
+/* v0.3.0: Eye trainer (Silmätreeni). [hidden] must win over the display rules above. */
+[hidden]{display:none!important}
+.mode-tabs{display:flex;gap:6px;margin:12px 0 0;background:#101c2a;border:1px solid var(--line);border-radius:12px;padding:4px}
+.mode-tab{flex:1;border:0;background:transparent;border-radius:9px;min-height:40px;font-weight:750;font-size:14px;color:var(--muted)}
+.mode-tab.active{background:#20424f;color:var(--ink);box-shadow:inset 0 0 0 1px #61abb0}
+.trainer{margin-top:14px}
+.vt-map-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.vt-stats{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:12px;color:var(--aqua2);font-weight:750;white-space:nowrap}
+.vt-lead{color:#d1dce8;font-size:14px;margin:8px 0 12px}
+.vt-levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.vt-level{display:flex;align-items:center;gap:11px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-height:58px}
+.vt-level:not(.locked):hover{border-color:#61abb0}
+.vt-level.locked{opacity:.55;cursor:default}
+.vt-num{font-weight:800;color:var(--aqua);font-variant-numeric:tabular-nums;min-width:24px}
+.vt-level-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.vt-level-main small{color:var(--muted);font-size:12px}
+.vt-best{font-weight:750;color:#ffd98a;font-size:13px;white-space:nowrap}
+.vt-honest{font-size:11px;color:#a7b7c8;margin:12px 2px 0}
+.vt-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.vt-bar strong{font-size:14px;flex:1;min-width:0}
+.vt-round{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.vt-run-stars{font-weight:800;color:#ffd98a;font-size:13px}
+.vt-intro{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:13px}
+.vt-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:9px;margin:9px 0 4px}
+.vt-card{background:#192c3d;border:1px solid #3a5568;border-radius:11px;padding:11px 12px}
+.vt-card h4{margin:0 0 5px;font-size:16px;color:var(--aqua2)}
+.vt-card p{margin:0 0 6px;font-size:13px;color:#d8e6ef}
+.vt-card .where{font-size:11px;color:var(--muted);margin:0}
+.vt-game{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:16px;align-items:start}
+.vt-picture{background:var(--surface);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.vt-frame{position:relative;background:#080e16}
+.vt-frame canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
+.vt-label{position:absolute;top:7px;background:#060b10d9;color:#fff;border-radius:5px;padding:3px 7px;font-size:10px;font-weight:800;letter-spacing:.06em}
+.vt-label.left{left:7px}.vt-label.right{right:7px}
+.vt-seam{position:absolute;top:0;bottom:0;left:50%;width:0;border-left:2px dashed #ffffffb0;transform:translateX(-1px)}
+.vt-holds{display:flex;gap:7px;padding:7px 8px 0}
+.vt-holds button{flex:1;min-height:36px}
+.vt-hist{padding:6px 8px 8px}
+.vt-hist canvas{display:block;width:100%;height:46px;border-radius:5px}
+.vt-hist .legend{justify-content:flex-end;font-size:11px;color:var(--muted);margin-top:4px}
+.vt-target-box{background:#f4be78}
+.vt-controls{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:12px}
+.vt-sliders{display:grid;gap:12px}
+.vt-slider-head{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:700}
+.vt-slider-head output{font-variant-numeric:tabular-nums;color:var(--aqua2);font-size:13px}
+.vt-track{position:relative;padding:4px 0}
+.vt-track input{width:100%;margin:0;height:32px;accent-color:var(--aqua);touch-action:pan-y}
+.vt-goal{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:#f4be78;border-radius:2px;pointer-events:none;box-shadow:0 0 0 1px #0008}
+.vt-actions{display:flex;gap:8px;margin-top:12px;align-items:stretch}
+.vt-actions .primary-btn{margin-top:0;flex:1;font-size:15px;min-height:46px}
+.vt-actions .secondary-btn{min-width:86px}
+.vt-result{margin-top:12px;border-top:1px solid var(--line);padding-top:11px}
+.vt-result-head{display:flex;justify-content:space-between;align-items:center;font-size:18px}
+.vt-stars{color:#ffd98a;font-size:22px;letter-spacing:2px}
+.vt-stars.big{font-size:30px;margin:4px 0}
+.vt-score{font-size:12px;color:var(--muted);margin:3px 0 8px}
+.vt-verdicts{margin:0;padding:0;list-style:none;display:grid;gap:5px;font-size:13px}
+.vt-verdicts li{padding:7px 9px;border-radius:8px;background:#403029;border:1px solid #a97c55;color:#ffe3cd}
+.vt-verdicts li.ok{background:#183b33;border-color:#4e8d74;color:#c8ffe7}
+.vt-tip{font-size:13px;color:#d8e6ef;margin:8px 0 0}
+.vt-tip:empty,.vt-streak:empty{display:none}
+.vt-streak{font-weight:800;color:#ffb36b;margin:6px 0 0}
+.vt-summary{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:18px;text-align:center;max-width:520px;margin:0 auto}
+.vt-summary-note{color:var(--aqua2);font-weight:700}
+.vt-summary-note:empty{display:none}
+.vt-summary-actions{display:grid;gap:8px;margin-top:10px}
+.vt-summary-actions .primary-btn{margin-top:0}
+.vt-summary-actions .secondary-btn{padding:11px}
+@media(max-width:750px){.vt-game{display:block}.vt-picture{position:sticky;top:0;z-index:4;margin-bottom:10px;box-shadow:0 12px 20px #0006}.vt-holds{padding:6px 6px 0}.vt-holds button{min-height:32px;font-size:11px;padding:5px 6px}.vt-hist{padding:5px 6px 6px}.vt-hist canvas{height:34px}.vt-hist .legend{margin-top:2px}.vt-lead{font-size:13px}.vt-controls{padding:11px}}
+.vt-intro .section-label,.vt-map-head .kicker{text-transform:uppercase}
+.vt-level.resumable{border-color:#61abb0}.vt-level.resumable .vt-best{color:var(--aqua2)}
+.vt-hint{margin-top:8px;font-size:13px;color:#ffd98a;padding:6px 2px}.vt-hint-text{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:#2f2a1c;border:1px solid #8a7440;color:#ffe9b5;font-size:13px}
