@@ -51,6 +51,8 @@ function readStorage(){
       for(let i=0;i<3;i++)progress.complete[i]=old.done?.[i]===true;
     }
   }catch(e){/* Corrupted or disabled storage must not stop learning. */}
+  // A ?lang= link (e.g. back from lesson 00A) wins over the stored language.
+  try{const q=new URLSearchParams(location.search).get('lang');if(q==='fi'||q==='en')lang=q;}catch(e){}
 }
 function captureDraft(){
   drafts[lesson]={y:pts.filter(p=>!p.locked).map(p=>Math.round(p.y*100)/100),
