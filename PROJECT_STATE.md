@@ -1,35 +1,36 @@
-# Visual Academy / KuvaAkatemia — PROJECT_STATE
+# PROJECT_STATE: Visual Academy / KuvaAkatemia
 
-Updated: 2026-10-09
-Version: 0.2 test candidate. Brand/name NOT decided.
+Updated: 2026-12-17 · Version on `main`: 0.3.1 · Rules: `AGENTS.md` · Product spec: `APP-SPEC.md`
 
-## Purpose
-Mobile-first, program-independent learning of photo editing by doing. 3–5-minute lessons, beginner to advanced, real cause and effect, effective feedback, adaptive pacing and thoughtful retrieval practice.
+## What it is
 
-## Current implementation
-- Three introductory lessons (alley/shadow discovery; histogram; forest/midtones and highlight preservation).
-- EN default, FI optional.
-- Actual canvas pixels + 8-bit luminance mapping + measured before/after histograms and feedback.
-- Detailed procedurally drawn scenes with source information, not magic reveals.
-- Optional reasoning questions, meaningful edit needed to finish; a wildly clipped or excessively bright edit is not accepted.
-- Local progress, previous v0.1 progress migration, last lesson, manual JSON export/import, service worker and manifest.
+Mobile-first, program-independent PWA for learning photo editing by doing: short lessons with real cause and effect, measured feedback, and a game layer. Teemu (2026-12-15) wants it gamified and educational; he does not know the field, so Claude makes the design calls and explains briefly. Brand name and commercial model intentionally undecided. EN default, FI optional.
 
-## Evidence of testing
-- Node JavaScript syntax checks passed.
-- Canvas-backed Node integration tests passed for scene generation, reasonable edit completion, excessive highlight warning and Finnish language toggle.
-- Browser end-to-end/mobile screenshot not possible in this environment because navigation was blocked by browser administrator policy. **Real mobile test remains outstanding.**
+## Architecture and files
 
-## Top issues to test
-1. Is the cat/bin discovery genuinely surprising on a phone in normal room lighting? If too obvious, darken while preserving recoverable contrast.
-2. Do the new forest shadows look like meaningful detail rather than arbitrary strokes?
-3. Does the sticky preview leave enough room for the curve on small phones?
-4. Does tone response remain responsive on old phones?
-5. Is the live feedback specific enough, without imposing one 'correct' artistic look?
-6. The two-point forest curve and scoring heuristics may need tuning.
+- Plain HTML/CSS/JS, no framework: `index.html`, `app.js` (lessons, Module 01 "Light", i18n strings), `trainer.js` (Silmätreeni game), `lessons/00a.html` (Module 00 composition lesson), `styles.css`, `sw.js`, `manifest.webmanifest`. Asset version query `?v=0.3.1` in `sw.js` CORE.
+- Pages: Quality gate → `.github/workflows/pages.yml`, which copies an explicit file list. A new runtime file must be added there AND in `tests/deploy-gate.test.mjs` AND `sw.js` CORE.
+- Storage is local only: lesson progress, and Silmätreeni under its own key `visual-academy-trainer-01`. Manual JSON backup export/import; no account.
+- Tests: `npm install --no-audit --no-fund` (no lockfile), `npm test` (node --test + Playwright `tests/e2e/`). In the cloud container use an untracked root wrapper config with `launchOptions.executablePath` = `/opt/pw-browsers/chromium`.
 
-## Next planned work (not in 0.2)
-- Incorporate measured feedback from owner's phone and old phone.
-- Improve adaptive review/knowledge modeling: verify understanding before skipping basic concepts, no mindless repetition.
-- Test with a few volunteers, potentially family and a small Discord group when quality allows.
-- Plan optional Google Drive appDataFolder sync + multi-device conflict resolution after learning UX is validated. Closed-PWA background sync cannot be promised.
-- Commercial model and final international brand name intentionally postponed.
+## Done (live on Pages)
+
+- Module 01 Light: three lessons (hidden alley details, histogram, forest tones) on real canvas pixels, 8-bit luminance, before/after histograms, reasoning questions, display visibility check.
+- Silmätreeni (v0.3.0, PR #10): split-view "match the edit" game for exposure, contrast, temperature and saturation; 7 levels, unlock at 7/15★, XP, streak, hint button capping at 2★, snapped targets and gentle scoring.
+- Module 00A composition lesson (v0.3.1, PR #12): card above Module 01. Fixed a service-worker bug that cached every navigation as `index.html`.
+
+## Open work
+
+- PR #13 (Codex, closes #11): six AI-generated photorealistic Silmätreeni scenes (WebP 960×540) + four tool icons; awaits Claude's review.
+- PR #5 (00B image comparison, October) and #7 (old docs refresh, superseded by this file) are stale.
+- Real phone testing by Teemu is still the main gate.
+
+## Decisions and findings
+
+- Drawn scenes feel cheap except for intro explanations; Teemu wants photographic images.
+- Teemu's "hankalaa" (2026-12-15) meant building it is hard for him to judge, not that the tasks were too hard; the easier tuning stays.
+- CI is pinned to ubuntu-24.04 (ubuntu-latest broke the Playwright install).
+
+## Later
+
+Adaptive review that verifies understanding before skipping basics; volunteer testing; optional Google Drive appDataFolder sync after the learning UX is validated (closed-PWA background sync cannot be promised).
