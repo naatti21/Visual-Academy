@@ -172,3 +172,29 @@ test.describe('slow network before the offline cache is installed', () => {
     expect(await sample()).toEqual(locked);
   });
 });
+
+test('eye trainer: after locking in, the player can fix the edit to see the difference; stars stay', async ({page}) => {
+  await page.goto('/?lang=fi');
+  await page.locator('[data-mode="trainer"]').click();
+  await page.locator('[data-level="0"]').click();
+  await page.locator('#vtStart').click();
+  await expect(page.locator('#vtCanvas')).toBeVisible();
+  await page.locator('#vtLock').click();
+  await expect(page.locator('#vtResultList li.off')).toHaveCount(1);
+  const stars = await page.locator('#vtRunStars').innerText();
+  await expect(page.locator('#vtPractice')).toBeVisible();
+  await page.locator('#vtPractice').click();
+  await expect(page.locator('#vtPractice')).toBeHidden();
+  await expect(page.locator('#vt-exposure')).toBeEnabled();
+  await expect(page.locator('#vtPracticeNote')).toContainText('keltaiset merkit');
+  const target = await page.evaluate(() => JSON.parse(localStorage.getItem('visual-academy-trainer-01')).run.target.exposure);
+  await page.locator('#vt-exposure').fill(String(target));
+  await expect(page.locator('#vtResultList li.ok')).toHaveCount(1);
+  await expect(page.locator('#vtPracticeNote')).toContainText('Kaikki säädöt osuvat');
+  await expect(page.locator('#vtResultScore')).toContainText('Nyt 100/100');
+  await expect(page.locator('#vtRunStars')).toHaveText(stars);
+  await page.locator('#vtNext').click();
+  await expect(page.locator('#vt-exposure')).toBeEnabled();
+  await expect(page.locator('#vtPractice')).toBeHidden();
+  await expect(page.locator('#vtLock')).toBeVisible();
+});

@@ -10,12 +10,15 @@ jobs:
     if: >-
       github.repository == 'naatti21/Visual-Academy' &&
       github.event.issue.pull_request &&
-      github.event.comment.body == '@gemini-cli /review' &&
       github.event.comment.author_association == 'OWNER' &&
       github.event.comment.user.type == 'User' &&
+      ((github.event.comment.body == '@gemini-cli /review' &&
       (!github.event.comment.performed_via_github_app ||
       (github.event.comment.performed_via_github_app.id == 1144995 &&
-       github.event.comment.performed_via_github_app.slug == 'chatgpt-codex-connector')) &&
+       github.event.comment.performed_via_github_app.slug == 'chatgpt-codex-connector'))) ||
+      (startsWith(github.event.comment.body, '@gemini-cli /review') &&
+       github.event.comment.performed_via_github_app.id == 1236702 &&
+       github.event.comment.performed_via_github_app.slug == 'claude')) &&
       github.actor == 'naatti21' && github.triggering_actor == 'naatti21' &&
       github.run_attempt == 1 && vars.GEMINI_FREE_TIER_CONFIRMED == 'true'
     runs-on: ubuntu-24.04

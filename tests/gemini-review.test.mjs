@@ -1,10 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {accepts, comment, payload, run} from '../.github/gemini/review.mjs';
+import {accepts, comment, payload, run, CLAUDE_TRIGGER} from '../.github/gemini/review.mjs';
 
 const user = {id:245720731,login:'naatti21',type:'User'};
 const codiApp = {id:1144995,slug:'chatgpt-codex-connector'};
+const claudeApp = {id:1236702,slug:'claude'};
 const repo = {id:1410776099, full_name:'naatti21/Visual-Academy',private:false};
 const head = 'a'.repeat(40), base = 'b'.repeat(40);
 const env = {GITHUB_RUN_ATTEMPT:'1',REVISION:base+':'+head,REVIEW:'trainer.js rivi 1. Tarkista nollalla jako.'};
@@ -26,6 +27,14 @@ test('only an exact new authorized owner or Codi comment on a PR qualifies',()=>
   for(const body of ['@gemini-cli /REVIEW','@gemini-cli /review\n','@gemini-cli /review extra','@gemini-cli /fix','text']) {
     assert.ok(!accepts({...e,comment:{...e.comment,body}},'1'));
   }
+  // Claude's comment is accepted only with its exact footer, and only from the Claude app.
+  assert.ok(accepts({...e,comment:{...e.comment,performed_via_github_app:claudeApp,body:CLAUDE_TRIGGER}},'1'));
+  assert.ok(!accepts({...e,comment:{...e.comment,performed_via_github_app:claudeApp}},'1'));
+  assert.ok(!accepts({...e,comment:{...e.comment,body:CLAUDE_TRIGGER}},'1'));
+  assert.ok(!accepts({...e,comment:{...e.comment,performed_via_github_app:codiApp,body:CLAUDE_TRIGGER}},'1'));
+  for(const body of [CLAUDE_TRIGGER+' extra',CLAUDE_TRIGGER.replace('/review','/fix'),'@gemini-cli /review extra'])
+    assert.ok(!accepts({...e,comment:{...e.comment,performed_via_github_app:claudeApp,body}},'1'));
+  assert.ok(!accepts({...e,comment:{...e.comment,performed_via_github_app:{...claudeApp,id:1},body:CLAUDE_TRIGGER}},'1'));
   for(const patch of [{sender:{...user,id:0}},{issue:{number:8}},{action:'edited'},
     {repository:{...repo,private:true}},{repository:{...repo,id:4}}]) {
     assert.ok(!accepts({...e,...patch},'1'));
@@ -116,6 +125,7 @@ test('workflow isolates CLI from write token, PR code and unrelated events',()=>
   assert.match(review,/decision = "deny"/);
   assert.match(yaml,/github.event.comment.performed_via_github_app.id == 1144995/);
   assert.match(yaml,/github.event.comment.performed_via_github_app.slug == 'chatgpt-codex-connector'/);
+  assert.match(yaml,/github.event.comment.performed_via_github_app.id == 1236702/);
   assert.match(yaml,/github.actor == 'naatti21' && github.triggering_actor == 'naatti21'/);
   assert.match(yaml,/vars.GEMINI_FREE_TIER_CONFIRMED == 'true'/);
   assert.doesNotMatch(review,/actions\/checkout|github.token|GH_TOKEN/);

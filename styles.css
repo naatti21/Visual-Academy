@@ -235,3 +235,4 @@
 .pl-single figure{margin:0}.pl-single canvas{display:block;width:100%;height:auto;border-radius:12px}
 .pl-wheel{display:block;width:min(240px,70vw);height:auto;margin:4px auto}
 .pl-done-level{font-weight:800;color:var(--aqua2)}
+#vtPractice{display:block;width:100%;margin:0 0 8px}#vtPractice[hidden]{display:none}
