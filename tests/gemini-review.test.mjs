@@ -109,9 +109,16 @@ test('approved Codi origin passes both live checks, unrelated app or edited live
 test('workflow isolates CLI from write token, PR code and unrelated events',()=>{
   const yaml=readFileSync('.github/workflows/gemini-review.yml','utf8');
   assert.match(yaml,/on:\n  issue_comment:\n    types: \[created\]\n\npermissions: \{\}/);
-  assert.doesNotMatch(yaml,/pull-requests: write|contents: write|workflow_dispatch|pull_request_target/);
+  assert.doesNotMatch(yaml,/contents: write|issues: write|workflow_dispatch|pull_request_target/);
+  const prepare=yaml.split('\n  prepare:\n')[1].split('\n  review:\n')[0];
+  const publish=yaml.split('\n  publish:\n')[1];
+  assert.match(prepare,/pull-requests: read/);
+  assert.doesNotMatch(prepare,/pull-requests: write/);
+  assert.match(publish,/pull-requests: write/);
+  assert.equal((yaml.match(/pull-requests: write/g)||[]).length,1);
   const review=yaml.split('\n  review:\n')[1].split('\n  publish:\n')[0];
   assert.match(review,/permissions: \{\}/);
+  assert.doesNotMatch(review,/pull-requests: write/);
   assert.match(review,/tools":\{"core":\[\]/);
   assert.match(review,/decision = "deny"/);
   assert.match(yaml,/github.event.comment.performed_via_github_app.id == 1144995/);

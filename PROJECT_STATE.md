@@ -42,4 +42,4 @@ Adaptive review that verifies understanding before skipping basics; volunteer te
 
 ## Gemini review pilot
 
-Visual-Academy only, disabled until the owner confirms a non-billed API project. See [setup and acceptance test](docs/gemini-pilot.md). Codi may independently request a review with an exact PR conversation command via the verified owner-authorized ChatGPT Codex Connector; the owner can also request one. Unrelated apps and bots remain blocked. Codi evaluates feedback. No changes to app, release or review gates.
+Visual-Academy only, disabled until the owner confirms a non-billed API project. See [setup and acceptance test](docs/gemini-pilot.md). Codi may independently request a review with an exact PR conversation command via the verified owner-authorized ChatGPT Codex Connector; the owner can also request one. Unrelated apps and bots remain blocked. Codi evaluates feedback. Live smoke PR #22 proved the delegated trigger and Gemini model reply; comment publication initially failed (GitHub POST 403 with issues: write). Publish-only PR-specific write permission is the proposed fix; confirm a new live comment. No changes to app, release or review gates.
