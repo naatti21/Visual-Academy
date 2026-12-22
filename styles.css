@@ -236,3 +236,9 @@
 .pl-wheel{display:block;width:min(240px,70vw);height:auto;margin:4px auto}
 .pl-done-level{font-weight:800;color:var(--aqua2)}
 #vtPractice{display:block;width:100%;margin:0 0 8px}#vtPractice[hidden]{display:none}
+/* Photo credits: required attribution for CC BY / BY-SA photos (photo pack 2). */
+.photo-credits{margin:18px 0 0;color:var(--muted);font-size:12px}
+.photo-credits summary{cursor:pointer;font-weight:700;color:var(--ink);padding:6px 0}
+.photo-credits p{margin:4px 0 6px}
+.photo-credits ul{margin:0;padding-left:18px;display:grid;gap:3px}
+.photo-credits a{color:var(--aqua2);overflow-wrap:anywhere}

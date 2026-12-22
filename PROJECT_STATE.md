@@ -1,6 +1,6 @@
 # PROJECT_STATE: Visual Academy / KuvaAkatemia
 
-Updated: 2026-12-22 · Version on `main`: 0.4.0 (0.6.0 in Claude's PR #24) · Rules: `AGENTS.md` · Product spec: `APP-SPEC.md`
+Updated: 2026-12-22 · Version on `main`: 0.6.0 (0.6.1 in review) · Rules: `AGENTS.md` · Product spec: `APP-SPEC.md`
 
 ## What it is
 
@@ -19,7 +19,12 @@ Mobile-first, program-independent PWA for learning photo editing by doing: short
 - Silmätreeni (v0.3.0, PR #10): split-view "match the edit" game for exposure, contrast, temperature and saturation; 7 levels, unlock at 7/15★, XP, streak, hint button capping at 2★, snapped targets and gentle scoring.
 - Module 00A composition lesson (v0.3.1, PR #12): card above Module 01. Fixed a service-worker bug that cached every navigation as `index.html`.
 
-## In review (0.6.0, Claude's PR #24): modular learning path
+## In review (0.6.1): photo pack 2 in the path, Eye trainer practice
+
+- Codex photo pack 2 (#26, issue #25): 12 real CC0/Pexels/CC BY/CC BY-SA photos in `assets/trainer/`, metadata in `docs/photo-pack-2.md`. Wired into `PATH_PHOTOS`, flaw/level generators, `PATH_PHOTO_COLOURS` and `PATH_SUBJECT`; all 18 photos in SW CORE (offline). CC BY/BY-SA attribution is shown in-app (`.photo-credits` in the footer); keep it when adding photos.
+- Eye trainer "Fix it yourself" (`vtPractice`) after locking in (Teemu: frustrating to see something was off but not what). Gemini pilot accepts one exact Claude trigger (app 1236702) but only reviews small PRs (≤8 allowed files, ≤16 KB).
+
+## Done in 0.6.0 (merged 2026-12-22, PR #24): modular learning path
 
 - Teemu 2026-12-22 ~22:58: many exercises with variations and a learning curve, a real game + learning platform, modular with "photography and editing" as the core package, plus colour isolation and other techniques; curriculum is Claude's call.
 - Content in `path-content.js` (loaded before `path.js`): `PATH_MODULES` core (Light, Contrast, Colour, Framing), shooting (aperture, shutter, ISO, triangle), colour (hue wheel, isolate one colour, adjust one colour). Lessons = learn cards + quiz bank + generator specs (`gens`). Add a module by adding an entry; engine needs no change unless a new exercise kind.

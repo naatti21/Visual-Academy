@@ -131,8 +131,18 @@ test('path: lesson language follows the menu and the photos work offline', async
   await expect(page.locator('#plBody .pl-q')).toHaveText('Exposure = brightness of the whole picture');
   await page.locator('#langSelect').selectOption('fi');
   await expect(page.locator('#plBody .pl-q')).toHaveText('Valotus = koko kuvan kirkkaus');
-  await page.locator('#plCheck').click();
+  // The first learn card shows a photo; later exercises are random and may be text only.
   await expect(page.locator('#plBody canvas').first()).toBeVisible();
   const lit = await page.evaluate(() => { const c = document.querySelector('#plBody canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i]; return s; });
   expect(lit).toBeGreaterThan(0);
+});
+
+test('path: photo credits are listed in the app for every photo pack 2 picture', async ({ page }) => {
+  await page.goto('/?lang=fi');
+  const credits = page.locator('.photo-credits');
+  await expect(credits.locator('summary')).toHaveText('Kuvien tekijät');
+  await credits.locator('summary').click();
+  await expect(credits.locator('li')).toHaveCount(12);
+  await expect(credits).toContainText('CC BY-SA 4.0');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
 });
