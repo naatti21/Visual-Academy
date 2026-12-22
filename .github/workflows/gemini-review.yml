@@ -58,6 +58,7 @@ jobs:
       - id: gemini
         uses: google-github-actions/run-gemini-cli@f77273f4c914e4bf38440cf36a0369cb64a37489 # v0.1.22
         env:
+          GEMINI_CLI_TRUST_WORKSPACE: 'true' # fresh runner without checkout
           GEMINI_TELEMETRY_ENABLED: 'false'
           NPM_CONFIG_IGNORE_SCRIPTS: 'true'
         with:
@@ -67,7 +68,7 @@ jobs:
           upload_artifacts: 'false'
           gemini_debug: 'false'
           settings: |
-            {"tools":{"core":[]},"model":{"maxSessionTurns":1},
+            {"security":{"auth":{"selectedType":"gemini-api-key"}},"tools":{"core":[]},"model":{"maxSessionTurns":1},
              "privacy":{"usageStatisticsEnabled":false},"experimental":{"enableAgents":false}}
           prompt: |
             Toimi riippumattomana, luovana Visual Academy -katselmoijana. Codi arvioi ehdotukset.
