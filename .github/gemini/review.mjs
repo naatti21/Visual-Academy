@@ -4,14 +4,18 @@ import {pathToFileURL} from 'node:url';
 const repo = 'naatti21/Visual-Academy';
 const repoId = 1410776099;
 const owner = u => u?.id === 245720731 && u.login === 'naatti21' && u.type === 'User';
+// The owner-authorized Codex Connector uses the owner's User identity, not a bot.
+// Verified from this repository's actual Codi comments (#19).
+const approvedApp = app => app == null ||
+  (app.id === 1144995 && app.slug === 'chatgpt-codex-connector');
 const sha = value => /^[0-9a-f]{40}$/.test(value);
 function requireSafe(ok) {
   if (!ok) throw Error('Review refused by pilot policy');
 }
 
-function manual(c) {
+function authorizedComment(c) {
   return owner(c?.user) && c.author_association === 'OWNER' &&
-    !c.performed_via_github_app && c.body === '@gemini-cli /review' &&
+    approvedApp(c.performed_via_github_app) && c.body === '@gemini-cli /review' &&
     c.created_at && c.created_at === c.updated_at;
 }
 
@@ -20,7 +24,7 @@ export function accepts(e, attempt) {
     e.repository.id === repoId && e.repository.full_name === repo &&
     e.repository.private === false && !!e.issue.pull_request &&
     Number.isSafeInteger(e.issue.number) && Number.isSafeInteger(e.comment.id) &&
-    manual(e.comment);
+    authorizedComment(e.comment);
 }
 
 // Check live state in both privileged jobs. Never check out a PR ref.
@@ -28,7 +32,7 @@ export async function inspect(e, attempt, api) {
   requireSafe(accepts(e, attempt));
   const n = e.issue.number;
   const c = await api('/issues/comments/' + e.comment.id);
-  requireSafe(manual(c) && c.id === e.comment.id &&
+  requireSafe(authorizedComment(c) && c.id === e.comment.id &&
     c.issue_url === 'https://api.github.com/repos/' + repo + '/issues/' + n);
   const pr = await api('/pulls/' + n);
   requireSafe(pr.state === 'open' && owner(pr.user) && pr.base.ref === 'main' &&

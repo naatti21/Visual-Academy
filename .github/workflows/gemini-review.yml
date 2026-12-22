@@ -1,4 +1,4 @@
-name: Gemini CLI manual pilot
+name: Gemini CLI delegated review pilot
 on:
   issue_comment:
     types: [created]
@@ -13,7 +13,9 @@ jobs:
       github.event.comment.body == '@gemini-cli /review' &&
       github.event.comment.author_association == 'OWNER' &&
       github.event.comment.user.type == 'User' &&
-      !github.event.comment.performed_via_github_app &&
+      (!github.event.comment.performed_via_github_app ||
+      (github.event.comment.performed_via_github_app.id == 1144995 &&
+       github.event.comment.performed_via_github_app.slug == 'chatgpt-codex-connector')) &&
       github.actor == 'naatti21' && github.triggering_actor == 'naatti21' &&
       github.run_attempt == 1 && vars.GEMINI_FREE_TIER_CONFIRMED == 'true'
     runs-on: ubuntu-24.04

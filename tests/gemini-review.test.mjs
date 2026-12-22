@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {accepts, comment, payload, run} from '../.github/gemini/review.mjs';
 
 const user = {id:245720731,login:'naatti21',type:'User'};
+const codiApp = {id:1144995,slug:'chatgpt-codex-connector'};
 const repo = {id:1410776099, full_name:'naatti21/Visual-Academy',private:false};
 const head = 'a'.repeat(40), base = 'b'.repeat(40);
 const env = {GITHUB_RUN_ATTEMPT:'1',REVISION:base+':'+head,REVIEW:'trainer.js rivi 1. Tarkista nollalla jako.'};
@@ -16,9 +17,11 @@ function fixture() {
     pr:{state:'open',user,changed_files:1,base:{repo,ref:'main',sha:base},head:{repo,sha:head}}});
 }
 
-test('only an exact new owner comment on a PR qualifies',()=>{
+test('only an exact new authorized owner or Codi comment on a PR qualifies',()=>{
   const {event:e}=fixture();
   assert.ok(accepts(e,'1'));
+  assert.ok(accepts({...e,comment:{...e.comment,performed_via_github_app:codiApp}},'1'));
+  assert.ok(!accepts({...e,sender:{...user,type:'Bot'},comment:{...e.comment,performed_via_github_app:codiApp}},'1'));
   assert.ok(!accepts(e,'2'));
   for(const body of ['@gemini-cli /REVIEW','@gemini-cli /review\n','@gemini-cli /review extra','@gemini-cli /fix','text']) {
     assert.ok(!accepts({...e,comment:{...e.comment,body}},'1'));
@@ -27,7 +30,7 @@ test('only an exact new owner comment on a PR qualifies',()=>{
     {repository:{...repo,private:true}},{repository:{...repo,id:4}}]) {
     assert.ok(!accepts({...e,...patch},'1'));
   }
-  for(const patch of [{updated_at:'later'},{user:{...user,type:'Bot'}},{performed_via_github_app:{id:1}},
+  for(const patch of [{updated_at:'later'},{user:{...user,type:'Bot'}},{performed_via_github_app:{id:1}},{performed_via_github_app:{...codiApp,id:1}},{performed_via_github_app:{...codiApp,slug:'other-app'}},
     {author_association:'MEMBER'}]) assert.ok(!accepts({...e,comment:{...e.comment,...patch}},'1'));
 });
 
@@ -74,6 +77,35 @@ test('synthetic review posts one inert comment to the original PR',async()=>{
   for(const text of ['','secret=abc','https://example.invalid','a'.repeat(4501)])assert.throws(()=>comment(text,head));
 });
 
+
+test('approved Codi origin passes both live checks, unrelated app or edited live comment fails closed',async()=>{
+  const {pr,event}=fixture();
+  event.comment.performed_via_github_app=codiApp;
+  const comments=[];
+  let current=event.comment;
+  const api=async(path,body)=>{
+    if(body) return comments.push({path,body});
+    if(path==='/issues/comments/17') return current;
+    if(path==='/pulls/8') return pr;
+    assert.equal(path,'/pulls/8/files?per_page=100');
+    return [file];
+  };
+  let output;
+  await run('prepare',event,env,api,s=>{output=s});
+  assert.equal(output,'revision='+env.REVISION+'\npatch='+payload([file],1)+'\n');
+  await run('publish',event,env,api);
+  assert.equal(comments.length,1);
+  assert.equal(comments[0].path,'/issues/8/comments');
+  for(const patch of [{performed_via_github_app:{id:1,slug:codiApp.slug}},
+    {performed_via_github_app:{id:codiApp.id,slug:'unrelated'}},{updated_at:'later'},
+    {user:{...user,type:'Bot'}}]) {
+    current={...event.comment,...patch};
+    await assert.rejects(run('prepare',event,env,api,()=>assert.fail('unauthorized output')));
+    await assert.rejects(run('publish',event,env,api));
+    assert.equal(comments.length,1);
+  }
+});
+
 test('workflow isolates CLI from write token, PR code and unrelated events',()=>{
   const yaml=readFileSync('.github/workflows/gemini-review.yml','utf8');
   assert.match(yaml,/on:\n  issue_comment:\n    types: \[created\]\n\npermissions: \{\}/);
@@ -82,6 +114,9 @@ test('workflow isolates CLI from write token, PR code and unrelated events',()=>
   assert.match(review,/permissions: \{\}/);
   assert.match(review,/tools":\{"core":\[\]/);
   assert.match(review,/decision = "deny"/);
+  assert.match(yaml,/github.event.comment.performed_via_github_app.id == 1144995/);
+  assert.match(yaml,/github.event.comment.performed_via_github_app.slug == 'chatgpt-codex-connector'/);
+  assert.match(yaml,/github.actor == 'naatti21' && github.triggering_actor == 'naatti21'/);
   assert.match(yaml,/vars.GEMINI_FREE_TIER_CONFIRMED == 'true'/);
   assert.doesNotMatch(review,/actions\/checkout|github.token|GH_TOKEN/);
   assert.equal(yaml.match(/secrets\./g).length,1);
