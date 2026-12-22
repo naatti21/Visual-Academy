@@ -162,7 +162,7 @@ function vtValidState(raw) {
   }
   state.xp = Math.max(0, Math.round(Number(raw.xp) || 0));
   state.bestStreak = Math.max(0, Math.round(Number(raw.bestStreak) || 0));
-  state.mode = raw.mode === 'trainer' ? 'trainer' : 'lessons';
+  state.mode = ['trainer', 'studio'].includes(raw.mode) ? raw.mode : 'lessons';
   const run = raw.run;
   if (run && Number.isInteger(run.level) && run.level >= 0 && run.level < VT_LEVELS.length &&
       Number.isInteger(run.round) && run.round >= 0 && run.round <= VT_ROUNDS && (run.round < VT_ROUNDS || run.done === true) &&
@@ -181,7 +181,7 @@ function vtValidState(raw) {
 // ---------------------------------------------------------------- text
 const VT_TEXT = {
   en: {
-    modeLessons: 'Lessons', modeTrainer: 'Eye trainer',
+    modeLessons: 'Lessons', modeTrainer: 'Eye trainer', modeStudio: 'My photo',
     mapKicker: 'GAME · EYE TRAINER', mapTitle: 'Match the edit',
     mapLead: 'The left half is the target, the right half is your edit. Move the sliders until the seam disappears. These are the same tools every photo editor has.',
     xp: 'XP', bestStreak: 'Best streak', continueRun: (r, n) => `▶ Continue ${r}/${n}`, locked: n => `Unlocks with ${n}★ from the previous level`, play: 'Play', replay: 'Play again',
@@ -237,7 +237,7 @@ const VT_TEXT = {
     },
   },
   fi: {
-    modeLessons: 'Oppitunnit', modeTrainer: 'Silmätreeni',
+    modeLessons: 'Oppitunnit', modeTrainer: 'Silmätreeni', modeStudio: 'Oma kuva',
     mapKicker: 'PELI · SILMÄTREENI', mapTitle: 'Osu samaan säätöön',
     mapLead: 'Vasen puolisko on tavoite, oikea on sinun säätösi. Liikuta liukusäätimiä, kunnes sauma katoaa. Samat työkalut löytyvät jokaisesta kuvankäsittelyohjelmasta.',
     xp: 'XP', bestStreak: 'Paras putki', continueRun: (r, n) => `▶ Jatka ${r}/${n}`, locked: n => `Avautuu, kun edellisestä tasosta on ${n}★`, play: 'Pelaa', replay: 'Pelaa uudelleen',
@@ -684,11 +684,14 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
     }
   }
   function setMode(mode) {
+    if (!['lessons', 'trainer', 'studio'].includes(mode) || (mode === 'studio' && !$t('studio'))) mode = 'lessons';
     state.mode = mode; save();
     const trainer = mode === 'trainer';
     document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('active', b.dataset.mode === mode); b.setAttribute('aria-pressed', String(b.dataset.mode === mode)); });
-    for (const sel of ['.intro', '.module00', '.lesson-tabs', '.workspace', '.footnote']) document.querySelectorAll(sel).forEach(el => { el.hidden = trainer; });
+    for (const sel of ['.intro', '.module00', '.lesson-tabs', '.workspace', '.footnote']) document.querySelectorAll(sel).forEach(el => { el.hidden = mode !== 'lessons'; });
     $t('trainer').hidden = !trainer;
+    if ($t('studio')) $t('studio').hidden = mode !== 'studio';
+    document.dispatchEvent(new CustomEvent('va:mode', { detail: mode }));
     if (trainer) { if (run) showPlay(); else show('map'); }
   }
 

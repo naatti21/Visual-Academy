@@ -1,6 +1,6 @@
 'use strict';
-const CACHE='visual-academy-v032-photos';
-const CORE=['./','./index.html','./styles.css?v=0.3.1','./app.js?v=0.3.1','./trainer.js?v=0.3.1','./manifest.webmanifest','./lessons/00a.html','./icons/icon-192.png','./icons/icon-512.png',
+const CACHE='visual-academy-v040-20261222';
+const CORE=['./','./index.html','./styles.css?v=0.4.0','./app.js?v=0.4.0','./trainer.js?v=0.4.0','./studio.js?v=0.4.0','./manifest.webmanifest','./lessons/00a.html','./icons/icon-192.png','./icons/icon-512.png',
   './assets/trainer/snow.webp','./assets/trainer/interior.webp','./assets/trainer/lake.webp',
   './assets/trainer/portrait.webp','./assets/trainer/food.webp','./assets/trainer/city.webp',
   './assets/trainer/icons/exposure.svg','./assets/trainer/icons/contrast.svg',
