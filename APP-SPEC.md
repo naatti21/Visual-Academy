@@ -75,6 +75,14 @@ Erillinen pelitila oppituntien rinnalla (välilehti *Silmätreeni*). Tavoite: te
 - **Tallennus:** oma localStorage-avain `visual-academy-trainer-01` (tasojen parhaat tähdet, XP, paras putki, valittu tila, keskeneräinen kierros). Oppituntien edistymiseen ei kosketa, joten migraatiota ei tarvita. Keskeneräinen kierros palautuu samoilla säädöillä; jo pisteytettyä kierrosta ei voi pelata uudelleen sivun latauksella. Silmätreeni ei ole vielä mukana varmuuskopiotiedostossa.
 - **Kuvat:** kolme proseduraalista näkymää (satama, tori ja oppituntien metsä). Värilliset tasot käyttävät vain värikkäitä näkymiä.
 
+## Oma kuva (0.4.0): opitun käyttö omaan kuvaan
+
+Kolmas välilehti *Oma kuva*. Käyttäjä avaa kuvan puhelimestaan (tai harjoittelee yhdellä kuudesta valokuvasta) ja säätää sitä samoilla neljällä työkalulla kuin Silmätreenissä. Tarkoitus on siirtää harjoiteltu taito omiin kuviin.
+
+- **Valmentaja** mittaa muokattua kuvaa jatkuvasti ja antaa korkeintaan kolme vinkkiä: puhki palaneet valot, tukkeutuneet varjot, liian tumma tai vaalea, latea, lämmin tai kylmä värisävy, liian voimakkaat tai haaleat värit. Jokainen vinkki nimeää työkalun ja suunnan ja korostaa sen säätimen. Käyttäjälle sanotaan, että nämä ovat mittauksia eivätkä makutuomioita.
+- **Histogrammi** näyttää punaisen reunan, kun kuvassa on puhki palaneita tai tukkeutuneita pikseleitä. *Pidä: alkuperäinen* vertaa alkuperäiseen.
+- **Tallennus**: kopio JPEG-muodossa (pitkä sivu enintään 4096 px). Kuvaa ei lähetetä minnekään eikä tallenneta sovellukseen.
+
 ## Seuraava kehitysvaihe
 
 1. Käyttäjätestaa 0.2.3:n mobiilissa: arviointirytmi, palautteen laatu, laajemmat oikeat ratkaisut, ääritapausten selitys ja luonnoksen säilyminen.

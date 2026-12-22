@@ -85,3 +85,89 @@ test('eye trainer fits a 360px phone without horizontal scroll', async ({page}) 
   await expect(page.locator('#vtNext')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
 });
+
+test('photos and tool icons work offline, including a round restored on a narrow phone', async ({page, context}) => {
+  await page.setViewportSize({width:360, height:800});
+  await page.goto('/');
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  const assets = await page.evaluate(async () => {
+    const cache = (await caches.keys()).find(key => key.startsWith('visual-academy-'));
+    const requests = await (await caches.open(cache)).keys();
+    return requests.map(r => r.url).filter(url => url.includes('/assets/trainer/'));
+  });
+  expect(assets.filter(url => url.endsWith('.webp'))).toHaveLength(6);
+  expect(assets.filter(url => url.endsWith('.svg'))).toHaveLength(4);
+  await context.setOffline(true);
+  await page.reload();
+  await page.locator('[data-mode="trainer"]').click();
+  await page.locator('[data-level="0"]').click();
+  await expect(page.locator('.vt-card .vt-icon')).toBeVisible();
+  await page.locator('#vtStart').click();
+  for (let round = 0; round < 2; round++) {
+    await page.locator('#vtLock').click();
+    await page.locator('#vtNext').click();
+  }
+  await page.reload();
+  await expect(page.locator('#vtRound')).toHaveText('Round 3/5');
+  await expect(page.locator('.vt-slider-head .vt-icon')).toBeVisible();
+  // Compare the actual unedited half to the decoded photo, not to the procedural fallback.
+  const expected = await page.evaluate(async urls => {
+    const images = await Promise.all(urls.map(async url => {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      return img;
+    }));
+    const saved = JSON.parse(localStorage.getItem('visual-academy-trainer-01'));
+    const photo = VT_SCENES[saved.run.scene].photo;
+    const canvas = document.createElement('canvas');
+    canvas.width = 480; canvas.height = 270;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(images.find(img => img.src.endsWith('/' + photo + '.webp')), 0, 0, 480, 270);
+    return {
+      sizes: images.filter(img => img.src.endsWith('.webp')).map(img => [img.naturalWidth, img.naturalHeight]),
+      pixels: Array.from(vtApply(ctx.getImageData(300, 100, 8, 8).data, {}))
+    };
+  }, assets);
+  expect(expected.sizes).toEqual(Array(6).fill([960, 540]));
+  await expect.poll(() => page.locator('#vtCanvas').evaluate(canvas =>
+    Array.from(canvas.getContext('2d').getImageData(300, 100, 8, 8).data))).toEqual(expected.pixels);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test.describe('slow network before the offline cache is installed', () => {
+  // A controlling worker would serve round two from its cache, bypassing page.route.
+  test.use({ serviceWorkers: 'block' });
+
+  test('a late photo updates the live round without resetting the slider or changing a locked result', async ({page}) => {
+    // Start directly on the first photo round. Hold the image responses while using the UI.
+    await page.addInitScript(() => localStorage.setItem('visual-academy-trainer-01', JSON.stringify({
+      v: 1, mode: 'trainer', run: { level: 0, round: 2, stars: [2, 1], seed: 8, scene: 3,
+        target: { exposure: 1 }, params: {} }
+    })));
+    const routes = [];
+    await page.route('**/assets/trainer/*.webp', route => { routes.push(route); });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const canvas = page.locator('#vtCanvas');
+    const sample = () => canvas.evaluate(el =>
+      Array.from(el.getContext('2d').getImageData(80, 90, 4, 4).data));
+    await expect.poll(() => routes.length).toBe(1);
+    const fallback = await sample();
+    await page.locator('#vt-exposure').fill('0.4');
+    await routes[0].continue();
+    await expect.poll(sample).not.toEqual(fallback);
+    await expect(page.locator('#vt-exposure')).toHaveValue('0.4');
+    await page.locator('#vtLock').click();
+    await page.locator('#vtNext').click();
+    await expect.poll(() => routes.length).toBe(2);
+    await page.locator('#vtLock').click();
+    const locked = await sample();
+    const finished = page.waitForEvent('requestfinished', request => request === routes[1].request());
+    await routes[1].continue();
+    await finished;
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await expect(page.locator('#vtResult')).toBeVisible();
+    expect(await sample()).toEqual(locked);
+  });
+});

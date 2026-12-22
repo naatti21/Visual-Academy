@@ -9,8 +9,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=0.3.1">
-  <title>Visual Academy · Light Lab 0.3.1</title>
+  <link rel="stylesheet" href="./styles.css?v=0.4.0">
+  <title>Visual Academy · Light Lab 0.4.0</title>
 </head>
 <body>
   <main class="app">
@@ -24,6 +24,7 @@
     <nav class="mode-tabs" aria-label="Mode">
       <button type="button" class="mode-tab active" data-mode="lessons" aria-pressed="true"><span aria-hidden="true">📘</span> <span data-vt="modeLessons">Lessons</span></button>
       <button type="button" class="mode-tab" data-mode="trainer" aria-pressed="false"><span aria-hidden="true">🎯</span> <span data-vt="modeTrainer">Eye trainer</span></button>
+      <button type="button" class="mode-tab" data-mode="studio" aria-pressed="false"><span aria-hidden="true">📷</span> <span data-vt="modeStudio">My photo</span></button>
     </nav>
     <a class="module00" id="module00Link" href="./lessons/00a.html"><span class="m00-text"><span class="kicker" data-i18n="m00Kicker">MODULE 00 · READING AN IMAGE</span><strong data-i18n="m00Title">Same image, different purpose</strong><small data-i18n="m00Body">Composition and cropping: decide what to keep before you edit anything. 5 short steps.</small></span><span class="m00-open" data-i18n="m00Open">Open lesson →</span></a>
     <section class="intro"><div><span class="kicker" data-i18n="module">MODULE 01 · LIGHT</span><h2 data-i18n="lead">Discover what your edits really do.</h2></div><span class="duration" data-i18n="duration">YOUR PACE</span></section>
@@ -110,7 +111,31 @@
         <div class="vt-summary-actions"><button id="vtSummaryNextLevel" type="button" class="primary-btn" data-vt="nextLevel">Next level →</button><button id="vtSummaryRetry" type="button" class="secondary-btn" data-vt="retry">Play again</button><button id="vtSummaryMap" type="button" class="secondary-btn" data-vt="toMap">All levels</button></div>
       </div>
     </section>
-    <footer class="site-footer"><span data-i18n="privacy">Local-first, no account. Progress stays on this device until exported.</span><span>v0.3.1 · TEST</span></footer>
+    <section id="studio" class="studio" hidden aria-labelledby="stTitle">
+      <div class="vt-map-head"><div><span class="kicker" data-st="kicker">MY PHOTO · USE WHAT YOU LEARNED</span><h2 id="stTitle" data-st="title">Edit your own photo</h2></div></div>
+      <p class="vt-lead" data-st="lead"></p>
+      <p id="stStatus" class="st-status" role="status" aria-live="polite"></p>
+      <div id="stPicker" class="st-picker">
+        <button id="stPick" type="button" class="primary-btn st-pick" data-st="pick">📷 Choose a photo</button><input id="stFile" type="file" accept="image/*" hidden tabindex="-1">
+        <p class="st-samples-label" data-st="samples">Or practise with one of these:</p>
+        <div id="stSamples" class="st-samples"></div>
+      </div>
+      <div id="stEditor" class="vt-game" hidden>
+        <div class="vt-picture">
+          <div class="st-frame"><canvas id="stCanvas" width="16" height="9" role="img" aria-label="Your photo with the current edit"></canvas><span id="stOriginalBadge" class="original-badge" hidden data-st="original">ORIGINAL</span></div>
+          <div class="vt-holds"><button id="stHold" type="button" class="compare-btn" data-st="hold">Hold: original</button></div>
+          <div class="vt-hist"><canvas id="stHist" width="480" height="56" role="img" aria-label="Histogram of the edited photo"></canvas><p class="st-hist-note" data-st="clipMarks"></p></div>
+        </div>
+        <div class="vt-controls">
+          <div id="stSliders" class="vt-sliders"></div>
+          <section class="st-coach" aria-live="polite"><strong data-st="coachTitle">Coach</strong><ul id="stTips" class="st-tips"></ul><p class="st-honest" data-st="coachHonest"></p></section>
+          <div class="vt-actions"><button id="stReset" type="button" class="secondary-btn" data-st="reset">↺ Reset</button><button id="stSave" type="button" class="primary-btn" data-st="save">Save copy</button></div>
+          <button id="stChange" type="button" class="text-button" data-st="change">Change photo</button>
+        </div>
+      </div>
+      <p class="vt-honest" data-st="private"></p>
+    </section>
+    <footer class="site-footer"><span data-i18n="privacy">Local-first, no account. Progress stays on this device until exported.</span><span>v0.4.0 · TEST</span></footer>
     <dialog id="settingsDialog" class="settings-modal" aria-labelledby="settingsHeading">
       <div class="settings-head"><h2 id="settingsHeading" data-i18n="settings">Settings</h2><button id="closeSettings" type="button" class="close-settings" aria-label="Close" data-i18n-aria="close">×</button></div>
       <p data-i18n="settingsDescription">Learning progress stays on this device. Save a backup file or restore one here.</p>
@@ -141,7 +166,8 @@
       </details>
     </dialog>
   </main>
-  <script src="./app.js?v=0.3.1" defer></script>
-  <script src="./trainer.js?v=0.3.1" defer></script>
+  <script src="./app.js?v=0.4.0" defer></script>
+  <script src="./trainer.js?v=0.4.0" defer></script>
+  <script src="./studio.js?v=0.4.0" defer></script>
 </body>
 </html>

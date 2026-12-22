@@ -1,6 +1,11 @@
 'use strict';
-const CACHE='visual-academy-v031-20261215';
-const CORE=['./','./index.html','./styles.css?v=0.3.1','./app.js?v=0.3.1','./trainer.js?v=0.3.1','./manifest.webmanifest','./lessons/00a.html','./icons/icon-192.png','./icons/icon-512.png'];
+const CACHE='visual-academy-v040-20261222';
+const CORE=['./','./index.html','./styles.css?v=0.4.0','./app.js?v=0.4.0','./trainer.js?v=0.4.0','./studio.js?v=0.4.0','./manifest.webmanifest','./lessons/00a.html','./icons/icon-192.png','./icons/icon-512.png',
+  './assets/trainer/snow.webp','./assets/trainer/interior.webp','./assets/trainer/lake.webp',
+  './assets/trainer/portrait.webp','./assets/trainer/food.webp','./assets/trainer/city.webp',
+  './assets/trainer/icons/exposure.svg','./assets/trainer/icons/contrast.svg',
+  './assets/trainer/icons/temperature.svg','./assets/trainer/icons/saturation.svg'
+];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('visual-academy-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;

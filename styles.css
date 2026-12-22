@@ -73,7 +73,10 @@
 .vt-intro{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:13px}
 .vt-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:9px;margin:9px 0 4px}
 .vt-card{background:#192c3d;border:1px solid #3a5568;border-radius:11px;padding:11px 12px}
+.vt-card h4,.vt-slider-head label{display:flex;align-items:center;gap:7px}
+.vt-icon{display:inline-block;flex:none;width:1.25em;height:1.25em;background:currentColor;-webkit-mask:var(--icon) center/contain no-repeat;mask:var(--icon) center/contain no-repeat}
 .vt-card h4{margin:0 0 5px;font-size:16px;color:var(--aqua2)}
+.vt-preview{display:block;width:100%;max-width:360px;height:auto;margin:8px 0;border-radius:6px}
 .vt-card p{margin:0 0 6px;font-size:13px;color:#d8e6ef}
 .vt-card .where{font-size:11px;color:var(--muted);margin:0}
 .vt-game{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:16px;align-items:start}
@@ -91,7 +94,7 @@
 .vt-target-box{background:#f4be78}
 .vt-controls{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:12px}
 .vt-sliders{display:grid;gap:12px}
-.vt-slider-head{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:700}
+.vt-slider-head{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700}
 .vt-slider-head output{font-variant-numeric:tabular-nums;color:var(--aqua2);font-size:13px}
 .vt-track{position:relative;padding:4px 0}
 .vt-track input{width:100%;margin:0;height:32px;accent-color:var(--aqua);touch-action:pan-y}
@@ -129,3 +132,27 @@
 .m00-text small{color:#c9d8e3;font-size:12px;line-height:1.35}
 .m00-open{white-space:nowrap;font-weight:800;color:var(--aqua2);font-size:13px}
 @media(max-width:400px){.module00{flex-direction:column;align-items:flex-start}.m00-open{align-self:flex-end}}
+/* v0.4.0: My photo (Oma kuva) studio. Reuses the Eye trainer layout (.vt-game, .vt-picture, .vt-slider). */
+.studio{margin-top:14px}
+.st-status:empty{display:none}.st-status{margin:8px 0;padding:9px 12px;border-radius:10px;background:var(--surface2);color:var(--good);font-size:14px}
+.st-picker{display:grid;gap:12px;margin:14px 0}
+.st-pick{display:flex;align-items:center;justify-content:center;min-height:56px;font-size:17px;cursor:pointer;margin-top:0}
+.st-samples-label{margin:4px 0 0;color:var(--muted);font-size:14px}
+.st-samples{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.st-sample{aspect-ratio:16/9;border:1px solid var(--line);border-radius:10px;background:#080e16 center/cover no-repeat;cursor:pointer;padding:0}
+.st-sample:focus-visible,.st-sample:hover{outline:2px solid var(--aqua);outline-offset:1px}
+.st-frame{position:relative;background:#080e16;display:flex;justify-content:center}
+.st-frame canvas{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
+.st-hist-note{margin:4px 0 0;font-size:11px;color:var(--muted)}
+.st-help summary{cursor:pointer;color:var(--muted);font-size:12px;margin-top:4px}
+.st-help p{margin:6px 0 0;font-size:13px;color:var(--muted);line-height:1.45}
+.st-slider{padding-left:9px;border-radius:4px}.st-slider.st-suggest{box-shadow:inset 3px 0 0 var(--bad)}
+.st-coach{margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.st-tips{margin:8px 0;padding-left:0;list-style:none;display:grid;gap:8px;font-size:14px;line-height:1.45}
+.st-tag{display:inline-block;padding:1px 7px;border-radius:999px;background:var(--surface2);color:var(--bad);font-size:12px;font-weight:700}
+.st-ok{color:var(--good)}
+.st-honest{margin:0;font-size:12px;color:var(--muted)}
+#stChange{margin-top:10px}
+@media(max-width:750px){.st-frame canvas{max-height:42vh}}
+.mode-tab{white-space:nowrap;padding:0 6px}
+@media(max-width:400px){.mode-tab{font-size:13px;padding:0 3px}.mode-tabs{gap:3px}}
