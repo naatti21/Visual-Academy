@@ -42,6 +42,12 @@ test('clipped highlights ask for less exposure, and the exposure tool fixes it',
   assert.ok(api.stAnalyze(api.vtApply(bright, { exposure: -1 })).clipHigh < a.clipHigh);
 });
 
+test('a single clipped colour channel is not called burnt to white', () => {
+  const red = api.stAnalyze(photo(() => [255, 0, 0]));
+  assert.equal(red.clipHigh, 0);
+  assert.equal(api.stAnalyze(photo(() => [255, 255, 255])).clipHigh, 100);
+});
+
 test('dark, bright, flat and both-ends-clipped pictures get the matching tip', () => {
   assert.ok(ids(api.stAnalyze(photo(ramp(10, 120)))).includes('dark'));
   assert.ok(ids(api.stAnalyze(photo(ramp(150, 250)))).includes('bright'));

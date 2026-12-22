@@ -21,7 +21,8 @@ function stAnalyze(px) {
     const r = px[i], g = px[i + 1], b = px[i + 2];
     const y = Math.round(0.2126 * r + 0.7152 * g + 0.0722 * b);
     bins[y]++; n++;
-    if (r >= 254 || g >= 254 || b >= 254) hi++;
+    // Burnt to white = every channel at the top. A single clipped channel (pure red) is not white.
+    if (r >= 250 && g >= 250 && b >= 250) hi++;
     if (y <= 3) lo++;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
     if (mx > 0) satSum += (mx - mn) / mx;
@@ -114,7 +115,7 @@ if (typeof document !== 'undefined' && document.getElementById('studio')) (() =>
   const S = () => ST_TEXT[L()], V = () => VT_TEXT[L()];
   const canvas = $s('stCanvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
   const hist = $s('stHist'), hctx = hist.getContext('2d');
-  let image = null, sourcePx = null, editedPx = null, params = null, holding = false, pending = false, name = 'photo', objectUrl = null;
+  let openId = 0, image = null, sourcePx = null, editedPx = null, params = null, holding = false, pending = false, name = 'photo', objectUrl = null;
   const zero = () => ({ exposure: 0, contrast: 0, temp: 0, saturation: 0 });
 
   function status(text) { $s('stStatus').textContent = text || ''; }
@@ -125,9 +126,11 @@ if (typeof document !== 'undefined' && document.getElementById('studio')) (() =>
   }
 
   function open(src, label) {
-    const img = new Image();
+    // Only the latest request may open: an earlier photo finishing late must not replace it.
+    const id = ++openId, img = new Image();
     img.decoding = 'async';
     img.onload = () => {
+      if (id !== openId) return;
       image = img; name = label;
       const { w, h } = stFit(img.naturalWidth, img.naturalHeight, ST_PREVIEW_MAX);
       canvas.width = w; canvas.height = h;
@@ -136,7 +139,7 @@ if (typeof document !== 'undefined' && document.getElementById('studio')) (() =>
       params = zero();
       buildSliders(); showEditor(true); status(''); render();
     };
-    img.onerror = () => { status(S().loadFail); showEditor(false); };
+    img.onerror = () => { if (id !== openId) return; status(S().loadFail); showEditor(false); };
     img.src = src;
   }
 
@@ -265,6 +268,7 @@ if (typeof document !== 'undefined' && document.getElementById('studio')) (() =>
     open(objectUrl, file.name || 'photo');
     e.target.value = '';
   });
+  $s('stPick').addEventListener('click', () => $s('stFile').click());
   $s('stReset').addEventListener('click', () => { params = zero(); buildSliders(); render(); });
   $s('stChange').addEventListener('click', () => { showEditor(false); status(''); });
   $s('stSave').addEventListener('click', saveCopy);

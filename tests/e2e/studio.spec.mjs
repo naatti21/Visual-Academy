@@ -61,3 +61,42 @@ test('my photo: a non-image file shows a clear message', async ({ page }) => {
   await expect(page.locator('#stStatus')).toContainText('could not be opened');
   await expect(page.locator('#stPicker')).toBeVisible();
 });
+
+test('my photo: the picker opens from the keyboard', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-mode="studio"]').click();
+  await page.locator('#stPick').focus();
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Enter')]);
+  await chooser.setFiles('assets/trainer/food.webp');
+  await expect(page.locator('#stEditor')).toBeVisible();
+});
+
+test.describe('without the offline cache', () => {
+  // The service worker would answer from cache and bypass the delayed route.
+  test.use({ serviceWorkers: 'block' });
+test('my photo: a slow earlier pick never replaces the latest photo or its edits', async ({ page }) => {
+  let release;
+  const gate = new Promise(r => { release = r; });
+  await page.route('**/assets/trainer/snow.webp', async route => { await gate; await route.continue(); });
+  await page.goto('/');
+  await page.locator('[data-mode="studio"]').click();
+  await page.locator('[data-sample="snow"]').click();
+  await page.locator('[data-sample="lake"]').click();
+  await expect(page.locator('#stEditor')).toBeVisible();
+  await page.locator('#st-exposure').fill('1');
+  release();
+  await page.waitForTimeout(800);
+  await expect(page.locator('#stOut-exposure')).toHaveText('+1.00 EV');
+  const same = await page.evaluate(async () => {
+    const img = new Image(); img.src = './assets/trainer/lake.webp'; await img.decode();
+    const c = document.getElementById('stCanvas'), probe = document.createElement('canvas');
+    probe.width = c.width; probe.height = c.height;
+    const p = probe.getContext('2d'); p.drawImage(img, 0, 0, c.width, c.height);
+    const want = vtApply(p.getImageData(0, 0, c.width, c.height).data, { exposure: 1 });
+    const got = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let diff = 0; for (let i = 0; i < got.length; i += 400) diff += Math.abs(got[i] - want[i]);
+    return diff;
+  });
+  expect(same).toBeLessThan(50);
+});
+});
