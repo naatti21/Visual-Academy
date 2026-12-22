@@ -216,3 +216,22 @@
 .pl-done-icon{font-size:64px;margin:0}.pl-done-xp{font-size:26px;font-weight:900;color:#f2c14e;margin:0}
 .pl-done p{margin:0}
 @media(max-width:750px){.pl-q{font-size:18px}.pl-node.pos1{transform:translateX(34px)}.pl-node.pos3{transform:translateX(-34px)}}
+/* v0.6.0: modules, lesson levels, review, value tags after answering. */
+.pl-modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0 4px}
+.pl-module{display:flex;gap:8px;align-items:flex-start;text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:9px 10px;color:var(--ink)}
+.pl-module.active{border-color:var(--aqua);background:#1d3b47}
+.pl-module-icon{font-size:22px;line-height:1}
+.pl-module-text{display:grid;gap:3px;min-width:0;flex:1}
+.pl-module-text small{color:var(--aqua);font-size:9px;font-weight:800;letter-spacing:.08em}
+.pl-module-text strong{font-size:13px;line-height:1.25}
+.pl-module-bar{display:block;height:6px;border-radius:999px;background:#2a3b4e;overflow:hidden}.pl-module-bar i{display:block;height:100%;background:#f2c14e}
+.pl-module-text .pl-module-count{color:var(--muted);font-size:11px;font-weight:600;letter-spacing:0}
+.pl-review{width:100%;margin:6px 0 0;background:var(--surface2);border:1px solid #456176;border-radius:12px;padding:11px;color:var(--ink);font-weight:750;font-size:14px}
+.pl-review:disabled{opacity:.5;cursor:default}
+.pl-node-dots{font-size:11px;letter-spacing:2px;color:#f2c14e;margin-top:2px}
+.pl-node.locked .pl-node-dots{color:#4b5e72}
+.pl-node.started .pl-node-icon{background:#43c7ba;box-shadow:0 6px 0 #22857b,inset 0 0 0 4px #f2c14e}
+.pl-opt-val{display:block;text-align:center;font-weight:800;font-size:13px;color:var(--aqua2);font-variant-numeric:tabular-nums}
+.pl-single figure{margin:0}.pl-single canvas{display:block;width:100%;height:auto;border-radius:12px}
+.pl-wheel{display:block;width:min(240px,70vw);height:auto;margin:4px auto}
+.pl-done-level{font-weight:800;color:var(--aqua2)}

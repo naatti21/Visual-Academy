@@ -1,215 +1,31 @@
 'use strict';
-// Visual Academy 0.5.0 — Learning path (Polku): short Duolingo-style lessons, one idea at a time.
-// Exercises run on the six trainer photos with the same pixel engine as the Eye trainer (vtApply).
-// Progress lives under its own key; lessons, Eye trainer and My photo storage are untouched.
+// Visual Academy 0.6.0 — Learning path engine (Polku): modules → units → lessons with three levels.
+// Content lives in path-content.js. Exercises are generated fresh every time from generators, so a lesson
+// never plays the same twice, and higher levels make the differences subtler and add options.
+// Pixel work runs on the six trainer photos with the Eye trainer engine (vtApply) plus a few effects below.
 
 const PATH_KEY = 'visual-academy-path-01';
-const PATH_W = 320, PATH_H = 180;
+const PATH_W = 320, PATH_H = 180, PATH_LEVELS = 3;
 const PATH_XP = 10, PATH_XP_PERFECT = 5, PATH_XP_REPEAT = 5;
-const T2 = (fi, en) => ({ fi, en });
+const PATH_GRADED = [4, 5, 6];          // graded exercises per level 1–3 (level 1 also gets the learn cards)
+const PATH_REVIEW_SIZE = 6;
 
-// ---------------------------------------------------------------- content
-// Kinds: learn (explain + try a slider), pick (choose a picture), hist (choose the histogram of a picture),
-// which (which tool made this edit), quiz (text answer), match (slider to match a target),
-// crop (choose a crop), level (straighten the horizon). Crops are [x, y, w, h] as fractions of the photo.
-const PATH_UNITS = [
-  { id: 'light', title: T2('Valo', 'Light'), lessons: [
-    { id: 'exposure', icon: '☀', title: T2('Valotus', 'Exposure'), ex: [
-      { k: 'learn', photo: 'interior', tool: 'exposure', title: T2('Valotus = koko kuvan kirkkaus', 'Exposure = brightness of the whole picture'),
-        text: T2('Valotus kirkastaa tai tummentaa koko kuvaa kerralla. Yksi askel (1 EV) tuplaa tai puolittaa valon. Kokeile liukusäädintä.',
-          'Exposure brightens or darkens the whole picture at once. One step (1 EV) doubles or halves the light. Try the slider.') },
-      { k: 'pick', photo: 'snow', q: T2('Kumpi kuva on kirkkaampi?', 'Which picture is brighter?'),
-        opts: [{ exposure: -0.75 }, { exposure: 0.75 }], a: 1,
-        why: T2('B:ssä valotusta on lisätty, joten koko kuva on vaaleampi.', 'B has more exposure, so the whole picture is lighter.') },
-      { k: 'quiz', q: T2('Valotusta lisätään +1 EV. Mitä valolle tapahtuu?', 'You add +1 EV of exposure. What happens to the light?'),
-        opts: [T2('Se kaksinkertaistuu', 'It doubles'), T2('Se kasvaa 10 %', 'It grows by 10 %'), T2('Vain varjot kirkastuvat', 'Only the shadows get brighter')], a: 0,
-        why: T2('1 EV on yksi "aukko": valon määrä tuplaantuu. −1 EV puolittaa sen.', '1 EV is one "stop": the amount of light doubles. −1 EV halves it.') },
-      { k: 'pick', photo: 'city', q: T2('Mikä kuva on alivalottunut (liian tumma)?', 'Which picture is underexposed (too dark)?'),
-        opts: [{ exposure: 0 }, { exposure: -1.25 }, { exposure: 0.75 }], a: 1,
-        why: T2('B on niin tumma, että varjojen yksityiskohdat katoavat.', 'B is so dark that the details in the shadows disappear.') },
-      { k: 'match', photo: 'lake', tool: 'exposure', target: 0.75,
-        why: T2('Valotus siirtää koko kuvaa kerralla. Vertaa ensin kirkkaimpia kohtia, kuten taivasta.', 'Exposure moves everything at once. Compare the brightest areas, like the sky, first.') },
-    ] },
-    { id: 'histogram', icon: '📊', title: T2('Histogrammi', 'Histogram'), ex: [
-      { k: 'learn', photo: 'lake', tool: 'exposure', hist: true, title: T2('Histogrammi on kuvan sävykartta', 'The histogram is a map of tones'),
-        text: T2('Vasen reuna = mustat, oikea reuna = valkoiset. Mitä korkeampi vuori, sitä enemmän pikseleitä sillä sävyllä. Liikuta valotusta ja katso, miten vuori liukuu.',
-          'Left edge = blacks, right edge = whites. The higher the mountain, the more pixels have that tone. Move exposure and watch the mountain slide.') },
-      { k: 'hist', photo: 'interior', show: { exposure: -1.25 }, opts: [{ exposure: -1.25 }, { exposure: 1 }], a: 0,
-        q: T2('Mikä histogrammi kuuluu tähän kuvaan?', 'Which histogram belongs to this picture?'),
-        why: T2('Tumma kuva = vuori kasautuu vasemmalle.', 'A dark picture = the mountain piles up on the left.') },
-      { k: 'quiz', q: T2('Histogrammin vuori on kasautunut oikeaan reunaan. Mitä se kertoo?', 'The histogram is piled up against the right edge. What does it tell you?'),
-        opts: [T2('Kuvassa on paljon hyvin vaaleita sävyjä', 'The picture has a lot of very light tones'), T2('Kuva on tarkka', 'The picture is sharp'), T2('Kuvassa on paljon punaista', 'The picture has a lot of red')], a: 0,
-        why: T2('Oikea reuna on valkoinen. Jos vuori nojaa siihen, osa kuvasta voi olla palanut puhki.', 'The right edge is white. If the mountain leans on it, part of the picture may be burnt out.') },
-      { k: 'hist', photo: 'city', show: { exposure: 1 }, opts: [{ exposure: -1 }, { exposure: 0 }, { exposure: 1 }], a: 2,
-        q: T2('Mikä histogrammi kuuluu tähän kuvaan?', 'Which histogram belongs to this picture?'),
-        why: T2('Kuva on kirkastettu, joten vuori on siirtynyt oikealle.', 'The picture was brightened, so the mountain moved right.') },
-      { k: 'quiz', q: T2('Lumimaiseman histogrammi on enimmäkseen oikealla. Onko kuva pilalla?', 'A snow scene has its histogram mostly on the right. Is the picture ruined?'),
-        opts: [T2('Ei välttämättä: lumi kuuluu olla vaaleaa', 'Not necessarily: snow is meant to be light'), T2('Kyllä, vuoren pitää aina olla keskellä', 'Yes, the mountain must always be in the middle')], a: 0,
-        why: T2('"Oikeaa" histogrammia ei ole. Se kertoo, mitä kuvassa on, ei sitä, onko kuva hyvä.', 'There is no "correct" histogram. It shows what is in the picture, not whether the picture is good.') },
-    ] },
-    { id: 'clipping', icon: '⚠', title: T2('Puhki ja tukossa', 'Clipping'), ex: [
-      { k: 'learn', photo: 'snow', tool: 'exposure', hist: true, title: T2('Kun valkoinen loppuu', 'When white runs out'),
-        text: T2('Jos valotusta lisää liikaa, vaaleimmat kohdat muuttuvat puhtaaksi valkoiseksi. Niistä ei saa enää yksityiskohtia takaisin. Sama tapahtuu varjoissa mustalle. Vie valotus äärilaitaan ja katso histogrammin reunoja.',
-          'Push exposure too far and the lightest areas turn pure white. Their detail cannot be brought back. The same happens to black in the shadows. Move exposure to the extremes and watch the edges of the histogram.') },
-      { k: 'pick', photo: 'snow', q: T2('Missä kuvassa valot ovat palaneet puhki?', 'In which picture are the highlights burnt out?'),
-        opts: [{ exposure: 0 }, { exposure: 1.5 }, { exposure: -0.5 }], a: 1,
-        why: T2('B:ssä lumi ja taivas ovat yhtä tasaista valkoista. Lumen pinnan muodot ovat kadonneet.', 'In B the snow and sky are one flat white. The shapes in the snow are gone.') },
-      { k: 'quiz', q: T2('Taivas on palanut puhki JPEG-kuvassa. Palauttaako valotuksen laskeminen pilvet?', 'The sky is burnt out in a JPEG. Does lowering exposure bring the clouds back?'),
-        opts: [T2('Ei, palaneessa kohdassa ei ole tietoa jäljellä', 'No, the burnt area has no information left'), T2('Kyllä, aina', 'Yes, always')], a: 0,
-        why: T2('Valotus vain harmaannuttaa valkoisen. Siksi kannattaa välttää puhki palamista jo kuvatessa.', 'Exposure just turns the white grey. That is why it pays to avoid clipping when shooting.') },
-      { k: 'hist', photo: 'lake', show: { exposure: -1.75 }, opts: [{ exposure: -1.75 }, { exposure: 0 }], a: 0,
-        q: T2('Missä histogrammissa varjot ovat tukossa (täysin mustia)?', 'Which histogram shows blocked shadows (pure black)?'),
-        why: T2('Tukkeutuneet varjot näkyvät korkeana piikkinä aivan vasemmassa reunassa.', 'Blocked shadows show as a tall spike at the very left edge.') },
-      { k: 'match', photo: 'snow', tool: 'exposure', target: -0.5,
-        why: T2('Katso lunta: kun sen pinnassa näkyy taas muotoja, olet lähellä.', 'Look at the snow: when you can see shapes in it again, you are close.') },
-    ] },
-  ] },
-  { id: 'contrast', title: T2('Kontrasti', 'Contrast'), lessons: [
-    { id: 'contrast1', icon: '🌗', title: T2('Kontrasti', 'Contrast'), ex: [
-      { k: 'learn', photo: 'lake', tool: 'contrast', hist: true, title: T2('Kontrasti erottaa tummat ja vaaleat', 'Contrast separates darks and lights'),
-        text: T2('Lisää kontrastia: tummat tummuvat ja vaaleat vaalenevat, ja histogrammi levenee. Vähemmän kontrastia: kuva latistuu ja histogrammi kapenee keskelle. Keskiharmaa pysyy paikallaan.',
-          'More contrast: darks get darker, lights get lighter, and the histogram widens. Less contrast: the picture flattens and the histogram narrows to the middle. Middle grey stays put.') },
-      { k: 'pick', photo: 'city', q: T2('Kummassa kuvassa on enemmän kontrastia?', 'Which picture has more contrast?'),
-        opts: [{ contrast: 40 }, { contrast: -40 }], a: 0,
-        why: T2('A:ssa varjot ovat syvemmät ja valot kirkkaammat. B näyttää utuiselta.', 'A has deeper shadows and brighter lights. B looks hazy.') },
-      { k: 'hist', photo: 'portrait', show: { contrast: -45 }, opts: [{ contrast: 45 }, { contrast: -45 }], a: 1,
-        q: T2('Mikä histogrammi kuuluu tähän latteaan kuvaan?', 'Which histogram belongs to this flat picture?'),
-        why: T2('Vähäinen kontrasti = kapea vuori keskellä.', 'Low contrast = a narrow mountain in the middle.') },
-      { k: 'quiz', q: T2('Mikä sävy pysyy paikallaan, kun kontrastia muutetaan?', 'Which tone stays put when you change contrast?'),
-        opts: [T2('Keskiharmaa', 'Middle grey'), T2('Musta', 'Black'), T2('Ihonvärit', 'Skin tones')], a: 0,
-        why: T2('Kontrasti kääntää sävyjä keskiharmaan ympäri, kuin vipu.', 'Contrast pivots tones around middle grey, like a seesaw.') },
-      { k: 'match', photo: 'city', tool: 'contrast', target: 30,
-        why: T2('Katso märkää katua ja varjoja: kontrasti näkyy niissä selvimmin.', 'Look at the wet street and the shadows: contrast shows most there.') },
-    ] },
-    { id: 'exposure-or-contrast', icon: '?', title: T2('Valotus vai kontrasti?', 'Exposure or contrast?'), ex: [
-      { k: 'learn', photo: 'interior', tool: 'contrast', title: T2('Kaksi eri asiaa', 'Two different things'),
-        text: T2('Valotus siirtää kaikkia sävyjä samaan suuntaan. Kontrasti vie tummat ja vaaleat eri suuntiin. Kysy siis: muuttuivatko varjot ja valot samaan vai eri suuntaan?',
-          'Exposure moves every tone the same way. Contrast pushes darks and lights apart. So ask: did shadows and lights move the same way or opposite ways?') },
-      { k: 'which', photo: 'lake', params: { exposure: 1 }, tools: ['exposure', 'contrast'], a: 0,
-        why: T2('Kaikki vaaleni, myös varjot: se on valotus.', 'Everything got lighter, shadows too: that is exposure.') },
-      { k: 'which', photo: 'portrait', params: { contrast: 45 }, tools: ['exposure', 'contrast'], a: 1,
-        why: T2('Varjot tummuivat ja valot vaalenivat: se on kontrasti.', 'Shadows got darker and lights got lighter: that is contrast.') },
-      { k: 'which', photo: 'snow', params: { exposure: -1 }, tools: ['exposure', 'contrast'], a: 0,
-        why: T2('Koko kuva tummui tasaisesti.', 'The whole picture got darker evenly.') },
-      { k: 'which', photo: 'city', params: { contrast: -45 }, tools: ['exposure', 'contrast'], a: 1,
-        why: T2('Tummat vaalenivat ja valot himmenivät: kontrastia vähennettiin.', 'Darks got lighter and lights got dimmer: contrast was lowered.') },
-    ] },
-  ] },
-  { id: 'color', title: T2('Väri', 'Colour'), lessons: [
-    { id: 'temperature', icon: '🌡', title: T2('Valkotasapaino', 'White balance'), ex: [
-      { k: 'learn', photo: 'interior', tool: 'temp', title: T2('Lämmin vai kylmä?', 'Warm or cool?'),
-        text: T2('Lampun valo on oranssia ja varjo lumella sinistä. Lämpötila-säädin korjaa tai korostaa tätä: oikealle lämpimämpi (oranssi), vasemmalle kylmempi (sininen).',
-          'Lamp light is orange and shade on snow is blue. The temperature slider fixes or exaggerates this: right is warmer (orange), left is cooler (blue).') },
-      { k: 'pick', photo: 'snow', q: T2('Mikä kuva on lämpimin?', 'Which picture is the warmest?'),
-        opts: [{ temp: -40 }, { temp: 0 }, { temp: 40 }], a: 2,
-        why: T2('C:ssä lumi on kellertävää: lämpötilaa on lisätty.', 'In C the snow is yellowish: temperature was raised.') },
-      { k: 'quiz', q: T2('Lumi näyttää kuvassa siniseltä, vaikka se oli valkoista. Mihin suuntaan siirrät lämpötilaa?', 'The snow looks blue in your photo, but it was white. Which way do you move temperature?'),
-        opts: [T2('Lämpimämmäksi', 'Warmer'), T2('Kylmemmäksi', 'Cooler')], a: 0,
-        why: T2('Sinisen vastapaino on oranssi. Lämpimämpi neutraloi sinisävyn.', 'The opposite of blue is orange. Warmer neutralises the blue cast.') },
-      { k: 'match', photo: 'snow', tool: 'temp', target: -30,
-        why: T2('Katso valkoista lunta: sen sävy paljastaa värilämpötilan parhaiten.', 'Look at the white snow: its tint shows the colour temperature best.') },
-      { k: 'which', photo: 'food', params: { temp: 40 }, tools: ['temp', 'saturation'], a: 0,
-        why: T2('Myös valkoinen lautanen muuttui kellertäväksi. Se on lämpötila, ei kylläisyys.', 'Even the white plate turned yellowish. That is temperature, not saturation.') },
-    ] },
-    { id: 'saturation', icon: '💧', title: T2('Kylläisyys', 'Saturation'), ex: [
-      { k: 'learn', photo: 'food', tool: 'saturation', title: T2('Värien voimakkuus', 'How strong the colours are'),
-        text: T2('Kylläisyys voimistaa tai hillitsee kaikkia värejä. Nollasta kokonaan vasemmalle saat lähes mustavalkoisen kuvan. Valkoinen ja harmaa eivät muutu.',
-          'Saturation strengthens or mutes every colour. All the way left you get an almost black-and-white picture. White and grey do not change.') },
-      { k: 'pick', photo: 'portrait', q: T2('Missä kuvassa värit ovat ylikylläiset?', 'In which picture are the colours oversaturated?'),
-        opts: [{ saturation: 0 }, { saturation: 75 }], a: 1,
-        why: T2('B:ssä iho on oranssi ja kasvit neonvihreitä. Iho paljastaa ylikylläisyyden ensimmäisenä.', 'In B the skin is orange and the plants neon green. Skin gives oversaturation away first.') },
-      { k: 'quiz', q: T2('Mikä ei muutu, kun kylläisyyttä lisätään?', 'What does not change when you add saturation?'),
-        opts: [T2('Valkoinen lautanen', 'A white plate'), T2('Punainen tomaatti', 'A red tomato'), T2('Vihreä salaatti', 'Green lettuce')], a: 0,
-        why: T2('Valkoisessa ja harmaassa ei ole väriä, jota voimistaa.', 'White and grey have no colour to strengthen.') },
-      { k: 'match', photo: 'food', tool: 'saturation', target: 40,
-        why: T2('Vertaa tomaattien punaista: se kertoo kylläisyyden selvimmin.', 'Compare the red of the tomatoes: it shows saturation most clearly.') },
-      { k: 'which', photo: 'lake', params: { saturation: -60 }, tools: ['temp', 'saturation'], a: 1,
-        why: T2('Värit haalistuivat, mutta mikään ei muuttunut sinisemmäksi tai oranssimmaksi.', 'The colours faded, but nothing turned bluer or more orange.') },
-    ] },
-    { id: 'all-tools', icon: '★', title: T2('Kaikki työkalut', 'All the tools'), ex: [
-      { k: 'which', photo: 'interior', params: { temp: -45 }, tools: ['exposure', 'contrast', 'temp', 'saturation'], a: 2,
-        why: T2('Kuva muuttui siniseksi: lämpötila.', 'The picture turned blue: temperature.') },
-      { k: 'which', photo: 'food', params: { exposure: -1 }, tools: ['exposure', 'contrast', 'temp', 'saturation'], a: 0,
-        why: T2('Kaikki tummui, mutta värit säilyivät: valotus.', 'Everything got darker but the colours stayed: exposure.') },
-      { k: 'which', photo: 'city', params: { saturation: 70 }, tools: ['exposure', 'contrast', 'temp', 'saturation'], a: 3,
-        why: T2('Valot ja taivas muuttuivat räikeiksi, mutta kirkkaus pysyi: kylläisyys.', 'The lights and sky turned garish but the brightness stayed: saturation.') },
-      { k: 'which', photo: 'snow', params: { contrast: 45 }, tools: ['exposure', 'contrast', 'temp', 'saturation'], a: 1,
-        why: T2('Puiden rungot tummuivat ja lumi vaaleni: kontrasti.', 'The tree trunks got darker and the snow lighter: contrast.') },
-      { k: 'quiz', q: T2('Muotokuvan iho näyttää oranssilta ja lamppujen valo on kellertävää. Mikä työkalu ensin?', 'Skin looks orange in a portrait and the lamp light is yellowish. Which tool first?'),
-        opts: [T2('Lämpötila', 'Temperature'), T2('Kontrasti', 'Contrast'), T2('Valotus', 'Exposure')], a: 0,
-        why: T2('Värisävy korjataan ensin lämpötilalla. Kylläisyyteen kosketaan vasta sen jälkeen.', 'Fix the colour cast with temperature first. Only then touch saturation.') },
-    ] },
-  ] },
-  { id: 'framing', title: T2('Rajaus', 'Framing'), lessons: [
-    { id: 'crop', icon: '✂', title: T2('Rajaus', 'Cropping'), ex: [
-      { k: 'learn', photo: 'lake', grid: true, title: T2('Kolmanneksen sääntö', 'The rule of thirds'),
-        text: T2('Jaa kuva mielessäsi kolmeen osaan pysty- ja vaakasuunnassa. Horisontti tai pääkohde jonkin viivan kohdalla tuntuu usein elävämmältä kuin tarkalleen keskellä. Sääntö on lähtökohta, ei laki.',
-          'Divide the picture into thirds across and down in your mind. A horizon or subject on one of the lines often feels livelier than dead centre. It is a starting point, not a law.') },
-      { k: 'crop', photo: 'lake', q: T2('Kummassa rajauksessa horisontti on kolmanneksen kohdalla?', 'In which crop is the horizon on a third?'),
-        opts: [[0, 0.12, 1, 0.72], [0, 0, 1, 0.72]], a: 1,
-        why: T2('B:ssä horisontti on alemman kolmanneksen viivalla ja taivas saa tilaa. A halkaisee kuvan keskeltä.', 'In B the horizon sits on the lower third and the sky gets room. A cuts the picture in half.') },
-      { k: 'crop', photo: 'portrait', q: T2('Kumpi rajaus sopii muotokuvaan paremmin?', 'Which crop works better for a portrait?'),
-        opts: [[0.3, 0.02, 0.4, 0.889], [0.375, 0, 0.25, 0.556]], a: 0,
-        why: T2('B katkaisee kasvot keskeltä. Älä rajaa kasvojen tai nivelten kohdalta.', 'B cuts the face in half. Do not crop through faces or joints.') },
-      { k: 'crop', photo: 'snow', q: T2('Kummassa rajauksessa mökki on kolmanneksen kohdalla?', 'In which crop does the cabin sit on a third?'),
-        opts: [[0.3, 0.217, 0.422, 0.75], [0.37, 0.09, 0.422, 0.75]], a: 1,
-        why: T2('B:ssä mökki on vasemman ja alemman kolmanneksen risteyksessä, ja tie johdattaa sen luo.', 'In B the cabin sits where the left and lower thirds cross, and the road leads to it.') },
-      { k: 'quiz', q: T2('Mitä rajaamalla voi tehdä?', 'What can cropping do?'),
-        opts: [T2('Poistaa häiritsevät asiat reunoilta ja ohjata katsetta', 'Remove distractions at the edges and guide the eye'), T2('Lisätä kuvaan tarkkuutta', 'Add sharpness to the picture')], a: 0,
-        why: T2('Rajaus päättää, mitä katsoja näkee. Se ei lisää pikseleitä, vaan vähentää niitä.', 'Cropping decides what the viewer sees. It never adds pixels, it removes them.') },
-    ] },
-    { id: 'level', icon: '⟂', title: T2('Suora horisontti', 'A level horizon'), ex: [
-      { k: 'learn', photo: 'lake', tool: 'angle', title: T2('Vino horisontti pistää silmään', 'A tilted horizon catches the eye'),
-        text: T2('Jo parin asteen kallistus näyttää vahingolta. Suorista vertaamalla horisonttia tai pystysuoria seiniä apuviivoihin. Kokeile kiertää kuvaa.',
-          'Even a tilt of a couple of degrees looks like a mistake. Straighten by comparing the horizon, or vertical walls, with the guide lines. Try rotating the picture.') },
-      { k: 'level', photo: 'lake', angle: 4,
-        why: T2('Järven horisontin pitää olla vaakasuora, koska vesi on aina vaakatasossa.', 'A lake horizon must be level because water always is.') },
-      { k: 'level', photo: 'city', angle: -3,
-        why: T2('Kaupungissa suorista talojen pystysuorat seinät, kun horisonttia ei näy.', 'In a city, straighten the vertical walls when there is no horizon to see.') },
-      { k: 'quiz', q: T2('Mitä kuvalle tapahtuu, kun sitä suoristetaan kiertämällä?', 'What happens to a picture when you straighten it by rotating?'),
-        opts: [T2('Reunoilta rajautuu vähän pois', 'A little is cropped off the edges'), T2('Siihen tulee lisää taivasta', 'More sky appears'), T2('Ei mitään', 'Nothing')], a: 0,
-        why: T2('Kierretyn kuvan kulmat jäisivät tyhjiksi, joten kuvaa suurennetaan hieman ja reunat rajautuvat pois.', 'The corners of a rotated picture would be empty, so it is enlarged slightly and the edges are cropped.') },
-      { k: 'level', photo: 'snow', angle: 2.5,
-        why: T2('Metsässä puiden rungot ja mökin seinät ovat hyviä pystysuoria apuviivoja.', 'In a forest, tree trunks and cabin walls make good vertical guides.') },
-    ] },
-  ] },
-];
-// Extra practice beside the path; always open and never blocking.
-const PATH_EXTRAS = {
-  light: [{ mode: 'lessons', icon: '🔬', title: T2('Valolaboratorio: sävykäyrä', 'Light lab: tone curve') }, { mode: 'trainer', icon: '🎯', title: T2('Silmätreeni', 'Eye trainer') }],
-  color: [{ mode: 'studio', icon: '📷', title: T2('Kokeile omaan kuvaan', 'Try it on your own photo') }],
-  framing: [{ href: './lessons/00a.html', icon: '🖼', title: T2('Sommittelu: sama kuva, eri tarkoitus', 'Composition: same image, different purpose') }],
+const PATH_LESSONS = PATH_MODULES.flatMap(m => m.units.flatMap(u => u.lessons.map(l => Object.assign(l, { module: m.id }))));
+const PATH_TONE = ['exposure', 'contrast', 'temp', 'saturation'];
+// Where each control is practised. Aperture needs a photo with a clear subject.
+const PATH_PHOTOS = {
+  exposure: ['snow', 'interior', 'lake', 'portrait', 'food', 'city'], contrast: ['lake', 'city', 'portrait', 'snow', 'interior'],
+  temp: ['snow', 'interior', 'food', 'portrait'], saturation: ['food', 'portrait', 'city', 'lake', 'interior'],
+  aperture: ['portrait', 'food'], shutter: ['city', 'lake', 'snow', 'interior'], iso: ['interior', 'city', 'lake', 'portrait'],
 };
-const PATH_LESSONS = PATH_UNITS.flatMap(u => u.lessons);
+// How far apart options are at levels 1–3 (tone tools).
+const PATH_STEP = { exposure: [1.2, 0.6, 0.35], contrast: [40, 22, 13], temp: [40, 22, 13], saturation: [60, 32, 20] };
+const PATH_GAP = [3, 2, 1];             // stop distance between options for camera settings
+const PATH_MATCH_PASS = [55, 65, 75];   // vtScore needed in a tone match
+const PATH_HUE_TOL = [35, 25, 18];      // degrees for colour matches
+const PATH_LEVEL_TOL = [1, 0.75, 0.5];  // degrees for straightening
 
-const PATH_TEXT = {
-  en: {
-    kicker: 'LEARNING PATH', title: 'Learn photo editing step by step', lead: 'Short lessons, one idea at a time. A few minutes a day is enough.',
-    streak: n => `${n} day${n === 1 ? '' : 's'}`, streakTitle: 'Daily streak', xp: 'XP', unit: n => `UNIT ${n}`,
-    start: 'Start', repeat: 'Repeat', locked: 'Finish the previous lesson first', done: 'Done', extra: 'Extra practice',
-    todayDone: 'Today’s lesson is done. Keep the streak going tomorrow!', todayTodo: 'Do one lesson today to keep your streak.',
-    check: 'Check', next: 'Continue', close: 'Close lesson', correct: 'Correct!', wrong: 'Not quite', learnNext: 'Got it',
-    again: 'This one comes back at the end of the lesson.', target: 'TARGET', yours: 'YOU', before: 'BEFORE', after: 'AFTER',
-    matchQ: tool => `Make the right picture match the target with ${tool}.`, levelQ: 'Straighten the picture.',
-    whichQ: 'Which tool made this edit?', matchScore: s => `Match ${s}/100`, angle: v => `${v > 0 ? '+' : ''}${v.toFixed(1)}°`, rotate: 'Rotate',
-    doneTitle: 'Lesson complete!', doneXp: n => `+${n} XP`, doneAcc: n => `Accuracy ${n} %`, doneStreak: n => `🔥 Streak: ${n}`, doneBack: 'Continue',
-    allDone: 'You have finished the whole path! Keep practising in the Eye trainer and on your own photos.',
-  },
-  fi: {
-    kicker: 'OPPIMISPOLKU', title: 'Opi kuvankäsittely askel kerrallaan', lead: 'Lyhyitä oppitunteja, yksi asia kerrallaan. Muutama minuutti päivässä riittää.',
-    streak: n => `${n} pv`, streakTitle: 'Päiväputki', xp: 'XP', unit: n => `YKSIKKÖ ${n}`,
-    start: 'Aloita', repeat: 'Kertaa', locked: 'Tee ensin edellinen oppitunti', done: 'Valmis', extra: 'Lisäharjoitus',
-    todayDone: 'Päivän oppitunti on tehty. Jatka putkea huomenna!', todayTodo: 'Tee tänään yksi oppitunti, niin putki jatkuu.',
-    check: 'Tarkista', next: 'Jatka', close: 'Sulje oppitunti', correct: 'Oikein!', wrong: 'Ei aivan', learnNext: 'Selvä',
-    again: 'Tämä tehtävä tulee uudelleen oppitunnin lopussa.', target: 'TAVOITE', yours: 'SINÄ', before: 'ENNEN', after: 'JÄLKEEN',
-    matchQ: tool => `Säädä oikea kuva tavoitteen näköiseksi työkalulla ${tool}.`, levelQ: 'Suorista kuva.',
-    whichQ: 'Millä työkalulla tämä muutos on tehty?', matchScore: s => `Osuma ${s}/100`, angle: v => `${v > 0 ? '+' : ''}${v.toFixed(1).replace('.', ',')}°`, rotate: 'Kierto',
-    doneTitle: 'Oppitunti valmis!', doneXp: n => `+${n} XP`, doneAcc: n => `Tarkkuus ${n} %`, doneStreak: n => `🔥 Putki: ${n}`, doneBack: 'Jatka',
-    allDone: 'Olet käynyt koko polun! Jatka harjoittelua Silmätreenissä ja omilla kuvillasi.',
-  },
-};
-
-// ---------------------------------------------------------------- pure logic (unit tested)
+// ---------------------------------------------------------------- pure helpers
 function pathToday(d) {
   const p = n => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
@@ -218,7 +34,6 @@ function pathDayGap(from, to) {
   const ms = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
   return Math.round((ms(to) - ms(from)) / 86400000);
 }
-// The streak counts days in a row with at least one finished lesson.
 function pathStreakAfter(streak, today) {
   if (!streak.last) return { count: 1, last: today };
   const gap = pathDayGap(streak.last, today);
@@ -228,56 +43,299 @@ function pathStreakAfter(streak, today) {
 function pathStreakShown(streak, today) {
   return streak.last && pathDayGap(streak.last, today) <= 1 ? streak.count : 0;
 }
+// v1 (0.5.0) stored done[id] = true; that becomes level 1.
 function pathValidState(raw) {
-  const state = { v: 1, done: {}, xp: 0, streak: { count: 0, last: '' } };
-  if (!raw || typeof raw !== 'object' || raw.v !== 1) return state;
-  for (const lesson of PATH_LESSONS) if (raw.done && raw.done[lesson.id] === true) state.done[lesson.id] = true;
+  const state = { v: 2, level: {}, weak: {}, xp: 0, streak: { count: 0, last: '' }, module: 'core' };
+  if (!raw || typeof raw !== 'object' || (raw.v !== 1 && raw.v !== 2)) return state;
+  for (const lesson of PATH_LESSONS) {
+    const lv = raw.v === 1 ? (raw.done && raw.done[lesson.id] === true ? 1 : 0) : Number(raw.level && raw.level[lesson.id]);
+    if (Number.isFinite(lv) && lv > 0) state.level[lesson.id] = Math.min(PATH_LEVELS, Math.round(lv));
+    const wk = Number(raw.weak && raw.weak[lesson.id]);
+    if (Number.isFinite(wk) && wk > 0) state.weak[lesson.id] = Math.min(9, Math.round(wk));
+  }
   state.xp = Math.max(0, Math.round(Number(raw.xp) || 0));
   const s = raw.streak || {};
   if (typeof s.last === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.last)) state.streak = { count: Math.max(0, Math.round(Number(s.count) || 0)), last: s.last };
+  if (PATH_MODULES.some(m => m.id === raw.module)) state.module = raw.module;
   return state;
 }
-function pathNextLesson(state) {
-  const next = PATH_LESSONS.find(l => !state.done[l.id]);
+function pathModuleLessons(moduleId) { return PATH_LESSONS.filter(l => l.module === moduleId); }
+function pathNextLesson(state, moduleId) {
+  const next = pathModuleLessons(moduleId).find(l => !state.level[l.id]);
   return next ? next.id : null;
 }
+// locked → current → started (levels 1–2) → done (all three levels). The next lesson opens after level 1.
 function pathLessonStatus(state, id) {
-  if (state.done[id]) return 'done';
-  return pathNextLesson(state) === id ? 'current' : 'locked';
+  const lesson = PATH_LESSONS.find(l => l.id === id), list = pathModuleLessons(lesson.module), i = list.indexOf(lesson);
+  const lv = state.level[id] || 0;
+  if (lv >= PATH_LEVELS) return 'done';
+  if (lv > 0) return 'started';
+  return i === 0 || state.level[list[i - 1].id] ? 'current' : 'locked';
 }
 function pathLessonXp(mistakes, repeat) {
   return repeat ? PATH_XP_REPEAT : PATH_XP + (mistakes === 0 ? PATH_XP_PERFECT : 0);
 }
-// A cover scale for a w×h picture rotated by deg so that no empty corners show.
 function pathCoverScale(w, h, deg) {
   const a = Math.abs(deg) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
   return Math.max((w * c + h * s) / w, (w * s + h * c) / h);
 }
-const PATH_LEVEL_TOL = 0.75, PATH_MATCH_PASS = 60;
+function pathHueDist(a, b) { const d = Math.abs(((a - b) % 360 + 360) % 360); return Math.min(d, 360 - d); }
 function pathCheck(ex, answer) {
   if (ex.k === 'learn') return true;
-  if (ex.k === 'level') return Math.abs(ex.angle + answer) <= PATH_LEVEL_TOL;
-  if (ex.k === 'match') return answer >= PATH_MATCH_PASS;  // answer = vtScore of the edit
+  if (ex.k === 'level') return Math.abs(ex.angle + answer) <= ex.tol;
+  if (ex.k === 'match') return ex.hue ? pathHueDist(answer, ex.target) <= ex.tol : answer >= ex.pass;
   return answer === ex.a;
 }
-// Lesson queue: a wrong answer sends the exercise to the back of the queue once more.
 function pathAdvance(queue, correct) {
   const [head, ...rest] = queue;
   return correct ? rest : [...rest, head];
 }
 
+// ---------------------------------------------------------------- pixel effects
+function pathHue(r, g, b) {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  if (!d) return { h: 0, s: 0 };
+  let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h *= 60; if (h < 0) h += 360;
+  return { h, s: d / mx };
+}
+// 1 inside the hue band, 0 outside, soft edges; greys (low saturation) never count.
+function pathHueWeight(r, g, b, hue, width) {
+  const { h, s } = pathHue(r, g, b), dist = pathHueDist(h, hue);
+  const wh = Math.max(0, Math.min(1, (width - dist) / (width * 0.4)));
+  return wh * Math.max(0, Math.min(1, (s - 0.12) / 0.18));
+}
+function pathBoxBlur(src, w, h, rx, ry) {
+  const tmp = new Float32Array(src.length), out = new Uint8ClampedArray(src.length);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let k = -rx; k <= rx; k++) { const xx = Math.min(w - 1, Math.max(0, x + k)), i = (y * w + xx) * 4; r += src[i]; g += src[i + 1]; b += src[i + 2]; n++; }
+    const o = (y * w + x) * 4; tmp[o] = r / n; tmp[o + 1] = g / n; tmp[o + 2] = b / n;
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let k = -ry; k <= ry; k++) { const yy = Math.min(h - 1, Math.max(0, y + k)), i = (yy * w + x) * 4; r += tmp[i]; g += tmp[i + 1]; b += tmp[i + 2]; n++; }
+    const o = (y * w + x) * 4; out[o] = r / n; out[o + 1] = g / n; out[o + 2] = b / n; out[o + 3] = 255;
+  }
+  return out;
+}
+// Tone tools first (same maths as the Eye trainer), then colour and camera effects.
+function pathApply(src, params, w, h, photo) {
+  params = params || {};
+  let px = PATH_TONE.some(t => params[t]) ? vtApply(src, params) : new Uint8ClampedArray(src);
+  const k = w / PATH_W;
+  if (params.isolate || params.satHue) {
+    const iso = params.isolate, sh = params.satHue;
+    for (let i = 0; i < px.length; i += 4) {
+      const r = px[i], g = px[i + 1], b = px[i + 2], y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      const f = iso ? pathHueWeight(r, g, b, iso.hue, iso.width || 28) : 1 + sh.amount / 100 * pathHueWeight(r, g, b, sh.hue, sh.width || 32);
+      px[i] = y + (r - y) * f; px[i + 1] = y + (g - y) * f; px[i + 2] = y + (b - y) * f;
+    }
+  }
+  if (params.blur && params.blur.r > 0) {
+    const r = Math.max(1, Math.round(params.blur.r * k)), soft = pathBoxBlur(pathBoxBlur(px, w, h, r, r), w, h, r, r);
+    const m = params.blur.mask === 'subject' && PATH_SUBJECT[photo];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      let keep = 0;
+      if (m) { const dx = (x / w - m[0]) / m[2], dy = (y / h - m[1]) / m[3], d = Math.sqrt(dx * dx + dy * dy); keep = Math.max(0, Math.min(1, (1.15 - d) / 0.3)); }
+      px[i] = px[i] * keep + soft[i] * (1 - keep); px[i + 1] = px[i + 1] * keep + soft[i + 1] * (1 - keep); px[i + 2] = px[i + 2] * keep + soft[i + 2] * (1 - keep);
+    }
+  }
+  if (params.motion > 0) px = pathBoxBlur(px, w, h, Math.max(1, Math.round(params.motion * k)), 0);
+  if (params.noise > 0) {
+    const rnd = vtRandom(7), sd = params.noise;
+    for (let i = 0; i < px.length; i += 4) {
+      const n = (rnd() + rnd() + rnd() - 1.5) * 2 * sd, c = (rnd() - 0.5) * sd;
+      px[i] += n + c; px[i + 1] += n; px[i + 2] += n - c;
+    }
+  }
+  return px;
+}
+
+// ---------------------------------------------------------------- generators
+function pathPick(rnd, arr) { return arr[Math.floor(rnd() * arr.length)]; }
+function pathShuffle(rnd, arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function pathRound(ctl, v) { return ctl === 'exposure' ? Math.round(v * 20) / 20 : Math.round(v); }
+function pathParams(ctl, v) { return PATH_CTL[ctl] ? PATH_CTL[ctl].params(v) : { [ctl]: v }; }
+function pathFx(ctl, v) { return PATH_CTL[ctl] ? PATH_CTL[ctl].fx(v) : v; }
+// n evenly spaced values for a tone tool (within its slider range) or n stop indices for a camera setting.
+function pathSpread(rnd, ctl, n, lvl) {
+  if (PATH_CTL[ctl] && PATH_CTL[ctl].stops) {
+    const len = PATH_CTL[ctl].stops.length, gap = Math.max(1, Math.min(PATH_GAP[lvl - 1], Math.floor((len - 1) / (n - 1))));
+    const start = Math.floor(rnd() * (len - (n - 1) * gap));
+    return Array.from({ length: n }, (_, i) => start + i * gap);
+  }
+  const def = VT_TOOLS[ctl], step = PATH_STEP[ctl][lvl - 1], span = step * (n - 1);
+  const lo = Math.max(def.min, -span / 2 - step / 2), hi = Math.min(def.max - span, -span / 2 + step / 2);
+  const start = lo + rnd() * Math.max(0, hi - lo);
+  return Array.from({ length: n }, (_, i) => pathRound(ctl, start + i * step));
+}
+function pathColour(id) { return PATH_COLOURS.find(c => c.id === id); }
+function pathColourOptions(rnd, target, n) {
+  const others = pathShuffle(rnd, PATH_COLOURS.filter(c => c.id !== target.id)).slice(0, n - 1);
+  const opts = pathShuffle(rnd, [target, ...others]);
+  return { opts: opts.map(c => c.name), a: opts.indexOf(target) };
+}
+
+const PATH_GEN = {
+  pick(rnd, lvl, s) {
+    const n = lvl + 1, vals = pathShuffle(rnd, pathSpread(rnd, s.ctl, n, lvl)), fx = vals.map(v => pathFx(s.ctl, v));
+    const best = s.dir === 'most' ? Math.max(...fx) : Math.min(...fx);
+    return { k: 'pick', photo: pathPick(rnd, PATH_PHOTOS[s.ctl]), ctl: s.ctl, vals, opts: vals.map(v => pathParams(s.ctl, v)),
+      a: fx.indexOf(best), q: PATH_Q[s.ctl][s.dir], why: PATH_Q[s.ctl].why };
+  },
+  hist(rnd, lvl, s) {
+    const n = Math.min(3, lvl + 1), vals = pathShuffle(rnd, pathSpread(rnd, s.ctl, n, lvl)), a = Math.floor(rnd() * n);
+    return { k: 'hist', photo: pathPick(rnd, PATH_PHOTOS[s.ctl]), ctl: s.ctl, vals, show: pathParams(s.ctl, vals[a]), opts: vals.map(v => pathParams(s.ctl, v)), a, q: PATH_Q.hist, why: PATH_Q.histWhy };
+  },
+  which(rnd, lvl, s) {
+    const pool = s.tools.slice(0, Math.min(s.tools.length, lvl + 1)), tool = pathPick(rnd, pool);
+    const camera = !!PATH_CTL[tool], sign = rnd() < 0.5 ? -1 : 1;
+    let before = {}, after;
+    if (camera) {
+      const base = { aperture: 6, shutter: 0, iso: 0 }, far = { aperture: [0, 1, 3], shutter: [5, 4, 3], iso: [4, 3, 2] };
+      for (const t of pool) Object.assign(before, PATH_CTL[t].params(base[t]));
+      after = Object.assign({}, before, PATH_CTL[tool].params(far[tool][lvl - 1]));
+    } else {
+      const mag = VT_TOOLS[tool].range[1] * [1.25, 0.9, 0.6][lvl - 1];
+      after = { [tool]: pathRound(tool, sign * Math.min(VT_TOOLS[tool].max, mag)) };
+    }
+    const photo = pathPick(rnd, camera ? PATH_PHOTOS.aperture : PATH_PHOTOS[tool]);
+    return { k: 'quiz', photo, imgs: [{ params: before, cap: 'before' }, { params: after, cap: 'after' }],
+      q: camera ? PATH_Q.whichCam : PATH_Q.which, opts: pool.map(t => PATH_CTL[t] ? PATH_CTL[t].name : { tool: t }), a: pool.indexOf(tool), why: PATH_Q.whichWhy[tool] };
+  },
+  match(rnd, lvl, s) {
+    if (s.ctl === 'hue' || s.ctl === 'mute') {
+      const photo = pathPick(rnd, Object.keys(PATH_PHOTO_COLOURS)), c = pathColour(pathPick(rnd, PATH_PHOTO_COLOURS[photo]));
+      const start = Math.round(((c.hue + 150 + rnd() * 60) % 360) / 5) * 5;
+      return { k: 'match', photo, ctl: s.ctl, hue: true, target: c.hue, start, tol: PATH_HUE_TOL[lvl - 1], why: s.ctl === 'hue' ? PATH_Q.isolateWhy : PATH_Q.muteWhy };
+    }
+    const tool = s.ctl === 'any' ? pathPick(rnd, PATH_TONE) : s.ctl, def = VT_TOOLS[tool];
+    const maxMag = Math.min(def.max, def.range[1] * [1, 1.3, 1.5][lvl - 1]);
+    const steps = Math.max(1, Math.floor(maxMag / def.snap)), mag = def.snap * (1 + Math.floor(rnd() * steps));
+    return { k: 'match', photo: pathPick(rnd, PATH_PHOTOS[tool]), ctl: tool, target: pathRound(tool, (rnd() < 0.5 ? -1 : 1) * mag), start: 0, pass: PATH_MATCH_PASS[lvl - 1], why: PATH_Q.matchWhy };
+  },
+  flaw(rnd, lvl, s) {
+    const n = lvl + 1, a = Math.floor(rnd() * n), sev = lvl - 1;
+    const spec = {
+      clipHigh: { photos: ['snow', 'interior', 'lake'], bad: () => ({ exposure: [1.6, 1.25, 0.95][sev] }), ok: () => ({ exposure: pathRound('exposure', rnd() * 0.5 - 0.35) }) },
+      clipLow: { photos: ['city', 'interior', 'portrait'], bad: () => ({ exposure: -[1.9, 1.5, 1.2][sev] }), ok: () => ({ exposure: pathRound('exposure', rnd() * 0.5 - 0.15) }) },
+      oversat: { photos: ['portrait', 'food', 'city'], bad: () => ({ saturation: [80, 65, 52][sev] }), ok: () => ({ saturation: Math.round(rnd() * 30 - 20) }) },
+      cast: { photos: ['snow', 'interior', 'food'], bad: () => ({ temp: (rnd() < 0.5 ? -1 : 1) * [55, 42, 32][sev] }), ok: () => ({ temp: Math.round(rnd() * 12 - 6) }) },
+    }[s.flaw];
+    return { k: 'pick', photo: pathPick(rnd, spec.photos), opts: Array.from({ length: n }, (_, i) => i === a ? spec.bad() : spec.ok()), a, q: PATH_Q.flaw[s.flaw], why: PATH_Q.flawWhy[s.flaw] };
+  },
+  crop(rnd) {
+    const set = pathPick(rnd, PATH_CROPS), swap = rnd() < 0.5;
+    return { k: 'crop', photo: set.photo, opts: swap ? set.opts.slice().reverse() : set.opts, a: swap ? set.opts.length - 1 - set.a : set.a, q: set.q, why: set.why };
+  },
+  level(rnd, lvl) {
+    const [lo, hi] = [[5, 8], [3, 5], [1.5, 3]][lvl - 1], mag = Math.round((lo + rnd() * (hi - lo)) * 2) / 2;
+    return { k: 'level', photo: pathPick(rnd, ['lake', 'city', 'snow']), angle: (rnd() < 0.5 ? -1 : 1) * mag, tol: PATH_LEVEL_TOL[lvl - 1], why: PATH_Q.levelWhy };
+  },
+  isolateName(rnd, lvl) {
+    const photo = pathPick(rnd, Object.keys(PATH_PHOTO_COLOURS)), c = pathColour(pathPick(rnd, PATH_PHOTO_COLOURS[photo]));
+    const { opts, a } = pathColourOptions(rnd, c, lvl + 2);
+    return { k: 'quiz', photo, imgs: [{ params: { isolate: { hue: c.hue } } }], q: PATH_Q.isolateName, opts, a, why: PATH_Q.isolateWhy };
+  },
+  isolatePick(rnd, lvl) {
+    const photo = pathPick(rnd, Object.keys(PATH_PHOTO_COLOURS)), c = pathColour(pathPick(rnd, PATH_PHOTO_COLOURS[photo]));
+    const present = PATH_PHOTO_COLOURS[photo].filter(id => id !== c.id).map(pathColour);
+    const others = [...present, ...pathShuffle(rnd, PATH_COLOURS.filter(o => o.id !== c.id && !present.includes(o)))].slice(0, Math.min(3, lvl + 1) - 1);
+    const hues = pathShuffle(rnd, [c, ...others]);
+    return { k: 'pick', photo, opts: hues.map(o => ({ isolate: { hue: o.hue } })), a: hues.indexOf(c), q: PATH_Q.isolatePick(c.name), why: PATH_Q.isolateWhy };
+  },
+  muteName(rnd, lvl) {
+    const photo = pathPick(rnd, Object.keys(PATH_PHOTO_COLOURS)), c = pathColour(pathPick(rnd, PATH_PHOTO_COLOURS[photo]));
+    const { opts, a } = pathColourOptions(rnd, c, lvl + 2);
+    return { k: 'quiz', photo, imgs: [{ params: {}, cap: 'before' }, { params: { satHue: { hue: c.hue, amount: -100 } }, cap: 'after' }], q: PATH_Q.muteName, opts, a, why: PATH_Q.muteWhy };
+  },
+};
+function pathQuizItem(rnd, item) {
+  const order = pathShuffle(rnd, item.opts.map((_, i) => i));
+  return { k: 'quiz', q: item.q, opts: order.map(i => item.opts[i]), a: order.indexOf(0), why: item.why };
+}
+function pathGenItem(rnd, lesson, lvl, spec) {
+  return Object.assign(spec === 'quiz' ? pathQuizItem(rnd, pathPick(rnd, lesson.quiz)) : PATH_GEN[spec.g](rnd, lvl, spec), { lesson: lesson.id });
+}
+// One play of a lesson at a level: learn cards (level 1), then a shuffled mix of quiz and generated items.
+function pathBuildLesson(lesson, lvl, rnd) {
+  const n = PATH_GRADED[lvl - 1], gens = lesson.gens.filter(s => (s.from || 1) <= lvl);
+  const quizN = gens.length ? Math.min(lesson.quiz.length, lvl === 1 ? 1 : 2) : Math.min(lesson.quiz.length, n);
+  const bank = pathShuffle(rnd, lesson.quiz).slice(0, quizN).map(q => Object.assign(pathQuizItem(rnd, q), { lesson: lesson.id }));
+  const made = [];
+  let order = pathShuffle(rnd, gens);
+  while (gens.length && made.length < n - bank.length) {
+    if (!order.length) order = pathShuffle(rnd, gens);
+    made.push(pathGenItem(rnd, lesson, lvl, order.shift()));
+  }
+  const learn = lvl === 1 ? lesson.learn.map(c => Object.assign({ k: 'learn', lesson: lesson.id }, c)) : [];
+  return [...learn, ...pathShuffle(rnd, [...bank, ...made])];
+}
+// Review: items from lessons already started in a module, weighted towards past mistakes.
+function pathBuildReview(state, moduleId, rnd) {
+  const pool = pathModuleLessons(moduleId).filter(l => state.level[l.id]);
+  if (!pool.length) return [];
+  const weights = pool.map(l => 1 + 2 * (state.weak[l.id] || 0)), total = weights.reduce((a, b) => a + b, 0);
+  return Array.from({ length: PATH_REVIEW_SIZE }, () => {
+    let x = rnd() * total, i = 0;
+    while (x >= weights[i] && i < pool.length - 1) { x -= weights[i]; i++; }
+    const lesson = pool[i], lvl = Math.min(PATH_LEVELS, state.level[lesson.id]);
+    const gens = lesson.gens.filter(s => (s.from || 1) <= lvl), specs = [...gens, ...(lesson.quiz.length ? ['quiz'] : [])];
+    return pathGenItem(rnd, lesson, lvl, pathPick(rnd, specs));
+  });
+}
+
+const PATH_TEXT = {
+  en: {
+    kicker: 'LEARNING PATH', title: 'Learn photo editing step by step', lead: 'Short lessons, one idea at a time. Every play is different, and each lesson has three levels.',
+    streak: n => `${n} day${n === 1 ? '' : 's'}`, streakTitle: 'Daily streak', xp: 'XP', unit: n => `UNIT ${n}`,
+    start: 'Start', locked: 'Finish level 1 of the previous lesson first', extra: 'Extra practice', levelOf: (n, m) => `Level ${n}/${m}`, practise: 'Practise',
+    todayDone: 'Today’s lesson is done. Keep the streak going tomorrow!', todayTodo: 'Do one lesson today to keep your streak.',
+    review: '🔁 Review: practise what you have learned', reviewHint: 'Finish a lesson first.',
+    check: 'Check', next: 'Continue', close: 'Close lesson', correct: 'Correct!', wrong: 'Not quite', learnNext: 'Got it',
+    again: 'This one comes back at the end of the lesson.', target: 'TARGET', yours: 'YOU', before: 'BEFORE', after: 'AFTER',
+    matchQ: tool => `Make the right picture match the target with: ${tool}.`, levelQ: 'Straighten the picture.',
+    matchScore: s => `Match ${s}/100`, angle: v => `${v > 0 ? '+' : ''}${v.toFixed(1)}°`, rotate: 'Rotate', goal: 'target',
+    doneTitle: 'Lesson complete!', doneReview: 'Review complete!', doneXp: n => `+${n} XP`, doneAcc: n => `Accuracy ${n} %`, doneStreak: n => `🔥 Streak: ${n}`, doneBack: 'Continue',
+    doneLevel: (n, m) => `Level ${n}/${m} reached`, allDone: 'Every lesson in this module has level 3. Try another module or keep reviewing!',
+    progress: (a, b) => `${a}/${b} levels`,
+  },
+  fi: {
+    kicker: 'OPPIMISPOLKU', title: 'Opi kuvankäsittely askel kerrallaan', lead: 'Lyhyitä oppitunteja, yksi asia kerrallaan. Tehtävät vaihtuvat joka kerta, ja jokaisessa oppitunnissa on kolme tasoa.',
+    streak: n => `${n} pv`, streakTitle: 'Päiväputki', xp: 'XP', unit: n => `YKSIKKÖ ${n}`,
+    start: 'Aloita', locked: 'Tee ensin edellisen oppitunnin taso 1', extra: 'Lisäharjoitus', levelOf: (n, m) => `Taso ${n}/${m}`, practise: 'Harjoittele',
+    todayDone: 'Päivän oppitunti on tehty. Jatka putkea huomenna!', todayTodo: 'Tee tänään yksi oppitunti, niin putki jatkuu.',
+    review: '🔁 Kertaus: harjoittele oppimaasi', reviewHint: 'Tee ensin yksi oppitunti.',
+    check: 'Tarkista', next: 'Jatka', close: 'Sulje oppitunti', correct: 'Oikein!', wrong: 'Ei aivan', learnNext: 'Selvä',
+    again: 'Tämä tehtävä tulee uudelleen oppitunnin lopussa.', target: 'TAVOITE', yours: 'SINÄ', before: 'ENNEN', after: 'JÄLKEEN',
+    matchQ: tool => `Säädä oikea kuva tavoitteen näköiseksi: ${tool}.`, levelQ: 'Suorista kuva.',
+    matchScore: s => `Osuma ${s}/100`, angle: v => `${v > 0 ? '+' : ''}${v.toFixed(1).replace('.', ',')}°`, rotate: 'Kierto', goal: 'tavoite',
+    doneTitle: 'Oppitunti valmis!', doneReview: 'Kertaus valmis!', doneXp: n => `+${n} XP`, doneAcc: n => `Tarkkuus ${n} %`, doneStreak: n => `🔥 Putki: ${n}`, doneBack: 'Jatka',
+    doneLevel: (n, m) => `Taso ${n}/${m} saavutettu`, allDone: 'Kaikki tämän moduulin oppitunnit ovat tasolla 3. Kokeile toista moduulia tai kertaa!',
+    progress: (a, b) => `${a}/${b} tasoa`,
+  },
+};
+
 // ---------------------------------------------------------------- UI
 if (typeof document !== 'undefined' && document.getElementById('path')) (() => {
   const $p = id => document.getElementById(id);
   const L = () => (typeof lang !== 'undefined' && lang === 'fi') ? 'fi' : 'en';
-  const P = () => PATH_TEXT[L()], tx = o => typeof o === 'string' ? o : o[L()];
-  const toolName = t => VT_TEXT[L()].tools[t] ? VT_TEXT[L()].tools[t].name : t;
+  const toolName = t => VT_TEXT[L()].tools[t] ? VT_TEXT[L()].tools[t].name : PATH_CTL[t] ? PATH_CTL[t].name[L()] : t;
+  const P = () => PATH_TEXT[L()], tx = o => typeof o === 'string' ? o : o.tool ? toolName(o.tool) : o[L()];
+  const fmt = (ctl, v) => PATH_CTL[ctl] ? (PATH_CTL[ctl].stops ? PATH_CTL[ctl].stops[v] : `${Math.round(v)}°`) : VT_TEXT[L()].tools[ctl].fmt(v);
   let state;
-  try { state = pathValidState(JSON.parse(localStorage.getItem(PATH_KEY) || 'null')); } catch (e) { state = pathValidState(null); }
-  const firstVisit = localStorage.getItem(PATH_KEY) === null;
+  const stored = (() => { try { return localStorage.getItem(PATH_KEY); } catch (e) { return null; } })();
+  try { state = pathValidState(JSON.parse(stored || 'null')); } catch (e) { state = pathValidState(null); }
+  const firstVisit = stored === null;
   const save = () => { try { localStorage.setItem(PATH_KEY, JSON.stringify(state)); } catch (e) { /* private mode */ } };
+  const rnd = vtRandom((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
 
-  // Photos: one 320×180 pixel copy per photo, plus the image itself for crops and rotation.
   const photos = new Map();
   function photo(name) {
     if (!photos.has(name)) photos.set(name, new Promise((ok, fail) => {
@@ -292,22 +350,18 @@ if (typeof document !== 'undefined' && document.getElementById('path')) (() => {
     }));
     return photos.get(name);
   }
-  function canvas(cls) {
-    const c = document.createElement('canvas'); c.width = PATH_W; c.height = PATH_H; c.className = cls || 'pl-img';
-    return c;
-  }
-  function paint(c, px, params) { c.getContext('2d').putImageData(new ImageData(vtApply(px, params || {}), PATH_W, PATH_H), 0, 0); }
-  function lumaBins(px) {
-    const bins = new Uint32Array(64);
-    for (let i = 0; i < px.length; i += 4) bins[Math.min(63, (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) >> 2)]++;
-    return bins;
+  function canvas(cls) { const c = document.createElement('canvas'); c.width = PATH_W; c.height = PATH_H; c.className = cls || 'pl-img'; return c; }
+  function paint(c, pic, params, name) {
+    const px = pathApply(pic.px, params, PATH_W, PATH_H, name);
+    c.getContext('2d').putImageData(new ImageData(px, PATH_W, PATH_H), 0, 0);
+    return px;
   }
   function histCanvas(px) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 72; c.className = 'pl-hist';
-    const x = c.getContext('2d'), bins = lumaBins(px);
+    const x = c.getContext('2d'), bins = new Uint32Array(64);
+    for (let i = 0; i < px.length; i += 4) bins[Math.min(63, (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) >> 2)]++;
     let max = 1; for (const b of bins) max = Math.max(max, b);
-    x.fillStyle = '#0a1320'; x.fillRect(0, 0, 256, 72);
-    x.fillStyle = '#67d9ca';
+    x.fillStyle = '#0a1320'; x.fillRect(0, 0, 256, 72); x.fillStyle = '#67d9ca';
     bins.forEach((b, i) => { const h = Math.max(b ? 1 : 0, b / max * 66); x.fillRect(i * 4, 72 - h, 3.4, h); });
     return c;
   }
@@ -316,31 +370,68 @@ if (typeof document !== 'undefined' && document.getElementById('path')) (() => {
     c.width = Math.round(PATH_H * sw / sh); c.height = PATH_H;
     c.getContext('2d').drawImage(img, fx * img.naturalWidth, fy * img.naturalHeight, sw, sh, 0, 0, c.width, c.height);
   }
-  function drawRotated(c, img, deg, grid) {
+  function drawGrid(c) {
+    const x = c.getContext('2d'), w = c.width, h = c.height;
+    x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1; x.beginPath();
+    for (const f of [1 / 3, 2 / 3]) { x.moveTo(w * f, 0); x.lineTo(w * f, h); x.moveTo(0, h * f); x.lineTo(w, h * f); }
+    x.stroke();
+  }
+  function drawRotated(c, img, deg) {
     const x = c.getContext('2d'), w = c.width, h = c.height, k = pathCoverScale(w, h, deg);
     x.save(); x.fillStyle = '#080e16'; x.fillRect(0, 0, w, h);
     x.translate(w / 2, h / 2); x.rotate(deg * Math.PI / 180); x.scale(k, k);
     x.drawImage(img, -w / 2, -h / 2, w, h); x.restore();
-    if (grid) drawGrid(c);
+    drawGrid(c);
   }
-  function drawGrid(c) {
-    const x = c.getContext('2d'), w = c.width, h = c.height;
-    x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1;
-    x.beginPath();
-    for (const f of [1 / 3, 2 / 3]) { x.moveTo(w * f, 0); x.lineTo(w * f, h); x.moveTo(0, h * f); x.lineTo(w, h * f); }
-    x.stroke();
+  function drawWheel() {
+    const c = document.createElement('canvas'); c.width = 240; c.height = 240; c.className = 'pl-wheel';
+    c.setAttribute('role', 'img');
+    const x = c.getContext('2d');
+    for (let a = 0; a < 360; a += 2) {
+      x.beginPath(); x.moveTo(120, 120); x.arc(120, 120, 112, (a - 91) * Math.PI / 180, (a - 88) * Math.PI / 180);
+      x.fillStyle = `hsl(${a},85%,55%)`; x.fill();
+    }
+    x.beginPath(); x.arc(120, 120, 50, 0, Math.PI * 2); x.fillStyle = '#0c1520'; x.fill();
+    x.font = 'bold 12px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    for (const col of PATH_COLOURS) {
+      const r = (col.hue - 90) * Math.PI / 180; x.fillStyle = '#071a21';
+      x.fillText(tx(col.name), 120 + Math.cos(r) * 82, 120 + Math.sin(r) * 82);
+    }
+    c.setAttribute('aria-label', PATH_COLOURS.map(col => tx(col.name)).join(', '));
+    return c;
   }
 
-  // ------------------------------------------------ path home
+  // ------------------------------------------------ home
+  function moduleProgress(m) {
+    const ls = pathModuleLessons(m.id);
+    return [ls.reduce((a, l) => a + (state.level[l.id] || 0), 0), ls.length * PATH_LEVELS];
+  }
   function renderHome() {
     const T = P(), today = pathToday(new Date());
     $p('plStreak').textContent = '🔥 ' + T.streak(pathStreakShown(state.streak, today));
     $p('plStreak').title = T.streakTitle;
     $p('plXp').textContent = '⚡ ' + state.xp + ' ' + T.xp;
     $p('plToday').textContent = state.streak.last === today ? T.todayDone : T.todayTodo;
+    const mods = $p('plModules'); mods.replaceChildren();
+    for (const m of PATH_MODULES) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pl-module' + (m.id === state.module ? ' active' : '');
+      b.dataset.module = m.id; b.setAttribute('aria-pressed', String(m.id === state.module));
+      const [a, all] = moduleProgress(m);
+      b.innerHTML = '<span class="pl-module-icon" aria-hidden="true"></span><span class="pl-module-text"><small></small><strong></strong><span class="pl-module-bar"><i></i></span><small class="pl-module-count"></small></span>';
+      b.querySelector('.pl-module-icon').textContent = m.icon;
+      b.querySelector('small').textContent = tx(m.tag);
+      b.querySelector('strong').textContent = tx(m.title);
+      b.querySelector('i').style.width = `${Math.round(a / all * 100)}%`;
+      b.querySelector('.pl-module-count').textContent = T.progress(a, all);
+      mods.appendChild(b);
+    }
+    const mod = PATH_MODULES.find(m => m.id === state.module), anyStarted = pathModuleLessons(mod.id).some(l => state.level[l.id]);
+    $p('plReview').textContent = T.review;
+    $p('plReview').disabled = !anyStarted;
+    $p('plReview').title = anyStarted ? '' : T.reviewHint;
     const box = $p('plUnits'); box.replaceChildren();
     let n = 0;
-    PATH_UNITS.forEach((unit, ui) => {
+    mod.units.forEach((unit, ui) => {
       const sec = document.createElement('section'); sec.className = 'pl-unit';
       const head = document.createElement('div'); head.className = 'pl-unit-head';
       head.innerHTML = '<span class="kicker"></span><h3></h3>';
@@ -349,20 +440,22 @@ if (typeof document !== 'undefined' && document.getElementById('path')) (() => {
       sec.appendChild(head);
       const nodes = document.createElement('div'); nodes.className = 'pl-nodes';
       for (const lesson of unit.lessons) {
-        const status = pathLessonStatus(state, lesson.id);
+        const status = pathLessonStatus(state, lesson.id), lv = state.level[lesson.id] || 0;
         const b = document.createElement('button'); b.type = 'button';
         b.className = 'pl-node ' + status + ' pos' + (n++ % 4);
         b.dataset.pathLesson = lesson.id;
         b.disabled = status === 'locked';
-        b.innerHTML = '<span class="pl-node-icon" aria-hidden="true"></span><span class="pl-node-label"></span>';
-        b.querySelector('.pl-node-icon').textContent = status === 'done' ? '✓' : lesson.icon;
+        b.innerHTML = '<span class="pl-node-icon" aria-hidden="true"></span><span class="pl-node-dots" aria-hidden="true"></span><span class="pl-node-label"></span>';
+        b.querySelector('.pl-node-icon').textContent = status === 'done' ? '👑' : lesson.icon;
+        b.querySelector('.pl-node-dots').textContent = '●'.repeat(lv) + '○'.repeat(PATH_LEVELS - lv);
+        const action = status === 'current' ? T.start : status === 'done' ? T.practise : status === 'started' ? T.levelOf(lv + 1, PATH_LEVELS) : '';
         b.querySelector('.pl-node-label').textContent = tx(lesson.title) + (status === 'current' ? ' · ' + T.start : '');
-        b.setAttribute('aria-label', `${tx(lesson.title)}: ${status === 'done' ? T.done + ', ' + T.repeat : status === 'current' ? T.start : T.locked}`);
+        b.setAttribute('aria-label', `${tx(lesson.title)}: ${status === 'locked' ? T.locked : T.levelOf(lv, PATH_LEVELS) + ' · ' + action}`);
         if (status === 'locked') b.title = T.locked;
         nodes.appendChild(b);
       }
       sec.appendChild(nodes);
-      for (const extra of PATH_EXTRAS[unit.id] || []) {
+      for (const extra of unit.extras || []) {
         const el = document.createElement(extra.href ? 'a' : 'button');
         el.className = 'pl-extra';
         if (extra.href) el.href = extra.href + '?lang=' + L(); else { el.type = 'button'; el.dataset.open = extra.mode; }
@@ -372,19 +465,28 @@ if (typeof document !== 'undefined' && document.getElementById('path')) (() => {
       }
       box.appendChild(sec);
     });
-    $p('plAllDone').hidden = pathNextLesson(state) !== null;
+    const allDone = pathModuleLessons(mod.id).every(l => (state.level[l.id] || 0) >= PATH_LEVELS);
+    $p('plAllDone').hidden = !allDone;
     $p('plAllDone').textContent = T.allDone;
   }
 
-  // ------------------------------------------------ a lesson
-  let run = null; // { lesson, queue, total, passed, mistakes, repeat, answer, checked, missed:Set }
+  // ------------------------------------------------ playing
+  let run = null;
+  function startRun(items, info) {
+    run = Object.assign({ items, queue: items.map((_, i) => i), total: items.length, passed: 0, mistakes: 0, missed: new Set(), answer: null, checked: false }, info);
+    for (const ex of items) if (ex.photo) photo(ex.photo).catch(() => {});
+    show('lesson');
+    renderExercise();
+  }
   function startLesson(id) {
     const lesson = PATH_LESSONS.find(l => l.id === id);
     if (!lesson || pathLessonStatus(state, id) === 'locked') return;
-    run = { lesson, queue: lesson.ex.map((_, i) => i), total: lesson.ex.length, passed: 0, mistakes: 0, repeat: !!state.done[id], answer: null, checked: false, missed: new Set() };
-    for (const ex of lesson.ex) photo(ex.photo).catch(() => {});
-    show('lesson');
-    renderExercise();
+    const lv = state.level[id] || 0, level = Math.min(PATH_LEVELS, lv + 1);
+    startRun(pathBuildLesson(lesson, level, rnd), { lesson, level, repeat: lv >= PATH_LEVELS, review: false });
+  }
+  function startReview() {
+    const items = pathBuildReview(state, state.module, rnd);
+    if (items.length) startRun(items, { lesson: null, level: 0, repeat: true, review: true });
   }
   function show(view) {
     $p('plHome').hidden = view !== 'home';
@@ -393,15 +495,11 @@ if (typeof document !== 'undefined' && document.getElementById('path')) (() => {
     window.scrollTo(0, 0);
     if (view === 'home') {
       renderHome();
-      // Bring the next lesson into view when it is below the fold, like returning to a long path.
-      const cur = $p('plUnits').querySelector('.pl-node.current');
+      const cur = $p('plUnits').querySelector('.pl-node.current, .pl-node.started');
       if (cur && cur.getBoundingClientRect().bottom > innerHeight && !$p('path').hidden) cur.scrollIntoView({ block: 'center' });
     }
   }
-  function setAnswer(v) {
-    run.answer = v;
-    $p('plCheck').disabled = v === null;
-  }
+  function setAnswer(v) { run.answer = v; $p('plCheck').disabled = v === null; }
   function optionButton(label, content, i) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'pl-opt'; b.dataset.opt = i;
     if (label) { const s = document.createElement('span'); s.className = 'pl-opt-key'; s.textContent = label; b.appendChild(s); }
@@ -414,60 +512,80 @@ if (typeof document !== 'undefined' && document.getElementById('path')) (() => {
     return b;
   }
   function question(text) { const h = document.createElement('h3'); h.className = 'pl-q'; h.textContent = text; return h; }
+  function figure(c, cap) {
+    const f = document.createElement('figure'); f.appendChild(c);
+    if (cap) { const fc = document.createElement('figcaption'); fc.textContent = cap; f.appendChild(fc); }
+    return f;
+  }
+  function slider(id, labelText, r, value, onInput) {
+    const out = document.createElement('output'), input = document.createElement('input');
+    input.type = 'range'; input.min = r.min; input.max = r.max; input.step = r.step; input.value = value; input.id = id;
+    const label = document.createElement('label'); label.className = 'pl-slider-head'; label.htmlFor = id;
+    label.append(labelText, out);
+    input.addEventListener('input', () => onInput(Number(input.value), out));
+    return { label, input, out };
+  }
+  function ctlRange(ctl) {
+    if (ctl === 'angle') return { min: -10, max: 10, step: 0.5 };
+    const c = PATH_CTL[ctl];
+    if (c) return c.stops ? { min: 0, max: c.stops.length - 1, step: 1 } : { min: c.min, max: c.max, step: c.step };
+    return VT_TOOLS[ctl];
+  }
 
   async function renderExercise() {
-    const ex = run.lesson.ex[run.queue[0]], T = P(), body = $p('plBody');
+    const ex = run.items[run.queue[0]], T = P(), body = $p('plBody');
     run.answer = null; run.checked = false;
-    $p('plBar').style.width = `${Math.round(run.passed / run.total * 100)}%`;
-    $p('plBar').parentElement.setAttribute('aria-valuenow', String(Math.round(run.passed / run.total * 100)));
+    const pct = Math.round(run.passed / run.total * 100);
+    $p('plBar').style.width = `${pct}%`;
+    $p('plBar').parentElement.setAttribute('aria-valuenow', String(pct));
     $p('plFeedback').hidden = true; $p('plFeedback').className = 'pl-feedback';
     $p('plCheck').textContent = ex.k === 'learn' ? T.learnNext : T.check;
     $p('plCheck').disabled = ex.k !== 'learn';
     body.replaceChildren();
     body.dataset.kind = ex.k;
-    body.dataset.ex = run.lesson.id + ':' + run.queue[0];
-    const token = run;
+    body.dataset.ex = String(run.queue[0]);
+    body.vaExercise = ex; // read by the end-to-end tests
+    const token = run, slot = run.queue[0];
     let pic = null;
     try { pic = ex.photo ? await photo(ex.photo) : null; } catch (e) { pic = null; }
-    if (run !== token || run.lesson.ex[run.queue[0]] !== ex || body.dataset.kind !== ex.k || body.childElementCount) return;
+    if (run !== token || run.queue[0] !== slot || run.checked || body.childElementCount) return;
     if (ex.photo && !pic) { body.appendChild(question('…')); return; }
-    const grid = document.createElement('div'); grid.className = 'pl-grid';
-    const letters = 'ABCD';
+    const letters = 'ABCDE', grid = document.createElement('div'); grid.className = 'pl-grid';
     if (ex.k === 'learn') {
-      const h = document.createElement('h3'); h.className = 'pl-q'; h.textContent = tx(ex.title);
-      const p = document.createElement('p'); p.className = 'pl-text'; p.textContent = tx(ex.text);
-      body.append(h, p);
-      if (ex.grid) { const c = canvas(); paint(c, pic.px); drawGrid(c); body.appendChild(c); return; }
+      body.append(question(tx(ex.title)));
+      const p = document.createElement('p'); p.className = 'pl-text'; p.textContent = tx(ex.text); body.appendChild(p);
+      if (ex.wheel) { body.appendChild(drawWheel()); return; }
+      if (!ex.photo) return;
       const c = canvas(); body.appendChild(c);
-      let hist = null;
-      const tool = ex.tool, def = tool === 'angle' ? { min: -10, max: 10, step: 0.5 } : VT_TOOLS[tool];
-      const out = document.createElement('output'), input = document.createElement('input');
-      input.type = 'range'; input.min = def.min; input.max = def.max; input.step = def.step; input.value = 0; input.id = 'plDemo';
-      const label = document.createElement('label'); label.className = 'pl-slider-head'; label.htmlFor = 'plDemo';
-      label.append(tool === 'angle' ? T.rotate : toolName(tool), out);
-      const draw = () => {
-        const v = Number(input.value);
-        if (tool === 'angle') { drawRotated(c, pic.img, v, true); out.textContent = T.angle(v); return; }
-        const px = vtApply(pic.px, { [tool]: v });
-        c.getContext('2d').putImageData(new ImageData(px, PATH_W, PATH_H), 0, 0);
-        out.textContent = VT_TEXT[L()].tools[tool].fmt(v);
-        if (ex.hist) { const nh = histCanvas(px); if (hist) hist.replaceWith(nh); else body.insertBefore(nh, label); hist = nh; }
+      if (ex.grid) { paint(c, pic, {}, ex.photo); drawGrid(c); return; }
+      const start = ex.ctl === 'aperture' ? 6 : 0;
+      let hist = null, s = null;
+      const draw = (v, out) => {
+        if (ex.ctl === 'angle') { drawRotated(c, pic.img, v); out.textContent = T.angle(v); return; }
+        const px = paint(c, pic, pathParams(ex.ctl, v), ex.photo);
+        out.textContent = fmt(ex.ctl, v);
+        if (ex.hist) { const nh = histCanvas(px); if (hist) hist.replaceWith(nh); else body.insertBefore(nh, s.label); hist = nh; }
       };
-      input.addEventListener('input', draw);
-      body.append(label, input);
-      draw();
+      s = slider('plDemo', ex.ctl === 'angle' ? T.rotate : toolName(ex.ctl), ctlRange(ex.ctl), start, draw);
+      body.append(s.label, s.input);
+      draw(start, s.out);
       return;
     }
     if (ex.k === 'quiz') {
       body.appendChild(question(tx(ex.q)));
-      const list = document.createElement('div'); list.className = 'pl-list';
-      ex.opts.forEach((o, i) => { const s = document.createElement('span'); s.textContent = tx(o); list.appendChild(optionButton(letters[i], s, i)); });
+      if (ex.imgs) {
+        const pair = document.createElement('div'); pair.className = ex.imgs.length > 1 ? 'pl-pair' : 'pl-single';
+        for (const im of ex.imgs) { const c = canvas(); paint(c, pic, im.params, ex.photo); pair.appendChild(figure(c, im.cap ? T[im.cap] : '')); }
+        body.appendChild(pair);
+      }
+      const list = document.createElement('div'); list.className = 'pl-list' + (ex.opts.length > 3 ? ' pl-tools' : '');
+      ex.opts.forEach((o, i) => { const s = document.createElement('span'); s.textContent = tx(o); list.appendChild(optionButton(ex.imgs ? null : letters[i], s, i)); });
       body.appendChild(list);
       return;
     }
     if (ex.k === 'pick') {
       body.appendChild(question(tx(ex.q)));
-      ex.opts.forEach((params, i) => { const c = canvas(); paint(c, pic.px, params); grid.appendChild(optionButton(letters[i], c, i)); });
+      ex.opts.forEach((params, i) => { const c = canvas(); paint(c, pic, params, ex.photo); grid.appendChild(optionButton(letters[i], c, i)); });
       body.appendChild(grid);
       return;
     }
@@ -480,87 +598,61 @@ if (typeof document !== 'undefined' && document.getElementById('path')) (() => {
     }
     if (ex.k === 'hist') {
       body.appendChild(question(tx(ex.q)));
-      const c = canvas(); paint(c, pic.px, ex.show); body.appendChild(c);
+      const c = canvas(); paint(c, pic, ex.show, ex.photo); body.appendChild(c);
       grid.classList.add('pl-hists');
-      ex.opts.forEach((params, i) => grid.appendChild(optionButton(letters[i], histCanvas(vtApply(pic.px, params)), i)));
+      ex.opts.forEach((params, i) => grid.appendChild(optionButton(letters[i], histCanvas(pathApply(pic.px, params, PATH_W, PATH_H, ex.photo)), i)));
       body.appendChild(grid);
       return;
     }
-    if (ex.k === 'which') {
-      body.appendChild(question(T.whichQ));
-      const pair = document.createElement('div'); pair.className = 'pl-pair';
-      for (const [tag, params] of [[T.before, {}], [T.after, ex.params]]) {
-        const f = document.createElement('figure'); const c = canvas(); paint(c, pic.px, params);
-        const cap = document.createElement('figcaption'); cap.textContent = tag; f.append(c, cap); pair.appendChild(f);
-      }
-      body.appendChild(pair);
-      const list = document.createElement('div'); list.className = 'pl-list pl-tools';
-      ex.tools.forEach((t, i) => { const s = document.createElement('span'); s.textContent = toolName(t); list.appendChild(optionButton(null, s, i)); });
-      body.appendChild(list);
-      return;
-    }
     if (ex.k === 'match') {
-      body.appendChild(question(T.matchQ(toolName(ex.tool))));
+      body.appendChild(question(T.matchQ(toolName(ex.ctl))));
       const pair = document.createElement('div'); pair.className = 'pl-pair';
-      const target = vtApply(pic.px, { [ex.tool]: ex.target });
-      const yours = canvas();
-      for (const [tag, c] of [[T.target, canvas()], [T.yours, yours]]) {
-        const f = document.createElement('figure'); const cap = document.createElement('figcaption'); cap.textContent = tag;
-        f.append(c, cap); pair.appendChild(f);
-        if (c !== yours) c.getContext('2d').putImageData(new ImageData(target, PATH_W, PATH_H), 0, 0);
-      }
+      const tc = canvas(), yours = canvas();
+      const target = paint(tc, pic, pathParams(ex.ctl, ex.target), ex.photo);
+      pair.append(figure(tc, T.target), figure(yours, T.yours));
       body.appendChild(pair);
-      const def = VT_TOOLS[ex.tool], out = document.createElement('output'), input = document.createElement('input');
-      input.type = 'range'; input.min = def.min; input.max = def.max; input.step = def.step; input.value = 0; input.id = 'plMatch';
-      const label = document.createElement('label'); label.className = 'pl-slider-head'; label.htmlFor = 'plMatch';
-      label.append(toolName(ex.tool), out);
-      const draw = () => {
-        const v = Number(input.value), px = vtApply(pic.px, { [ex.tool]: v });
-        yours.getContext('2d').putImageData(new ImageData(px, PATH_W, PATH_H), 0, 0);
-        out.textContent = VT_TEXT[L()].tools[ex.tool].fmt(v);
-        run.value = v;
-        return vtScore(vtDifference(px, target));
+      const draw = (v, out) => {
+        const px = paint(yours, pic, pathParams(ex.ctl, v), ex.photo);
+        out.textContent = fmt(ex.ctl, v);
+        return ex.hue ? v : vtScore(vtDifference(px, target));
       };
-      input.addEventListener('input', () => { if (!run.checked) setAnswer(draw()); });
-      body.append(label, input);
-      draw();
+      const s = slider('plMatch', toolName(ex.ctl), ctlRange(ex.ctl), ex.start, (v, out) => { if (!run.checked) setAnswer(draw(v, out)); });
+      body.append(s.label, s.input);
+      draw(ex.start, s.out);
       return;
     }
     if (ex.k === 'level') {
       body.appendChild(question(T.levelQ));
       const c = canvas('pl-img pl-level'); body.appendChild(c);
-      const out = document.createElement('output'), input = document.createElement('input');
-      input.type = 'range'; input.min = -10; input.max = 10; input.step = 0.5; input.value = 0; input.id = 'plLevel';
-      const label = document.createElement('label'); label.className = 'pl-slider-head'; label.htmlFor = 'plLevel';
-      label.append(T.rotate, out);
-      const draw = () => { const v = Number(input.value); drawRotated(c, pic.img, ex.angle + v, true); out.textContent = T.angle(v); return v; };
-      input.addEventListener('input', () => { if (!run.checked) setAnswer(draw()); });
-      body.append(label, input);
-      draw();
+      const s = slider('plLevel', T.rotate, ctlRange('angle'), 0, (v, out) => { if (!run.checked) { drawRotated(c, pic.img, ex.angle + v); out.textContent = T.angle(v); setAnswer(v); } });
+      body.append(s.label, s.input);
+      drawRotated(c, pic.img, ex.angle); s.out.textContent = T.angle(0);
     }
   }
 
   function check() {
-    const ex = run.lesson.ex[run.queue[0]], T = P();
+    const ex = run.items[run.queue[0]], T = P();
     if (run.checked) { next(); return; }
-    if (ex.k === 'learn') { run.passed++; run.queue = pathAdvance(run.queue, true); renderNextOrFinish(); return; }
+    if (ex.k === 'learn') { run.passed++; run.queue = pathAdvance(run.queue, true); finishOrNext(); return; }
     if (run.answer === null) return;
     const ok = pathCheck(ex, run.answer);
-    run.checked = true;
-    run.lastOk = ok;
-    if (!ok) { run.mistakes++; run.missed.add(run.queue[0]); }
+    run.checked = true; run.lastOk = ok;
+    if (!ok) { run.mistakes++; run.missed.add(run.queue[0]); state.weak[ex.lesson] = Math.min(9, (state.weak[ex.lesson] || 0) + 1); }
+    else if (run.review && state.weak[ex.lesson]) state.weak[ex.lesson]--;
     $p('plBody').querySelectorAll('.pl-opt').forEach(o => {
+      const i = Number(o.dataset.opt);
       o.disabled = true;
-      if (Number(o.dataset.opt) === ex.a) o.classList.add('right');
-      else if (o.classList.contains('selected')) o.classList.add('wrong');
+      if (i === ex.a) o.classList.add('right'); else if (o.classList.contains('selected')) o.classList.add('wrong');
+      // After answering, show what each picture really was: this is where the eye learns the scale.
+      if (ex.vals) { const tag = document.createElement('span'); tag.className = 'pl-opt-val'; tag.textContent = fmt(ex.ctl, ex.vals[i]); o.appendChild(tag); }
     });
     $p('plBody').querySelectorAll('input[type=range]').forEach(i => { i.disabled = true; });
     const fb = $p('plFeedback');
     fb.hidden = false; fb.className = 'pl-feedback ' + (ok ? 'good' : 'bad');
     $p('plFeedbackHead').textContent = ok ? T.correct : T.wrong;
     let extra = '';
-    if (ex.k === 'match') extra = `${T.matchScore(run.answer)} · ${VT_TEXT[L()].goal}: ${VT_TEXT[L()].tools[ex.tool].fmt(ex.target)}. `;
-    if (ex.k === 'level' && !ok) extra = `${VT_TEXT[L()].goal}: ${T.angle(-ex.angle)}. `;
+    if (ex.k === 'match') extra = (ex.hue ? '' : T.matchScore(run.answer) + ' · ') + `${T.goal}: ${fmt(ex.ctl, ex.target)}. `;
+    if (ex.k === 'level' && !ok) extra = `${T.goal}: ${T.angle(-ex.angle)}. `;
     $p('plFeedbackText').textContent = extra + tx(ex.why) + (ok ? '' : ' ' + T.again);
     $p('plCheck').textContent = T.next;
     $p('plCheck').disabled = false;
@@ -569,18 +661,20 @@ if (typeof document !== 'undefined' && document.getElementById('path')) (() => {
   function next() {
     if (run.lastOk) run.passed++;
     run.queue = pathAdvance(run.queue, run.lastOk);
-    renderNextOrFinish();
+    finishOrNext();
   }
-  function renderNextOrFinish() {
+  function finishOrNext() {
     if (run.queue.length) { renderExercise(); return; }
-    const T = P(), gained = pathLessonXp(run.mistakes, run.repeat), today = pathToday(new Date());
-    state.done[run.lesson.id] = true;
+    const T = P(), today = pathToday(new Date());
+    const gained = run.review ? PATH_XP_REPEAT + (run.mistakes === 0 ? PATH_XP_PERFECT : 0) : pathLessonXp(run.mistakes, run.repeat);
+    if (run.lesson && !run.repeat) state.level[run.lesson.id] = Math.max(state.level[run.lesson.id] || 0, run.level);
     state.xp += gained;
     state.streak = pathStreakAfter(state.streak, today);
     save();
-    const graded = run.lesson.ex.filter(e => e.k !== 'learn').length;
+    const graded = run.items.filter(e => e.k !== 'learn').length;
     const acc = graded ? Math.round((graded - run.missed.size) / graded * 100) : 100;
-    $p('plDoneTitle').textContent = T.doneTitle;
+    $p('plDoneTitle').textContent = run.review ? T.doneReview : T.doneTitle;
+    $p('plDoneLevel').textContent = run.lesson ? T.doneLevel(state.level[run.lesson.id], PATH_LEVELS) : '';
     $p('plDoneXp').textContent = T.doneXp(gained);
     $p('plDoneAcc').textContent = T.doneAcc(acc);
     $p('plDoneStreak').textContent = T.doneStreak(T.streak(state.streak.count));
@@ -595,14 +689,17 @@ if (typeof document !== 'undefined' && document.getElementById('path')) (() => {
     $p('plClose').setAttribute('aria-label', T.close); $p('plClose').title = T.close;
     if (!$p('plHome').hidden) renderHome();
     else if (run && !$p('plLesson').hidden) {
-      // Re-draw the current exercise in the new language; an answer already checked is kept as checked.
-      if (run.checked) { const ok = run.lastOk; $p('plFeedbackHead').textContent = ok ? T.correct : T.wrong; $p('plCheck').textContent = T.next; }
+      if (run.checked) { $p('plFeedbackHead').textContent = run.lastOk ? T.correct : T.wrong; $p('plCheck').textContent = T.next; }
       else { $p('plBody').replaceChildren(); renderExercise(); }
     }
   }
 
-  $p('plUnits').addEventListener('click', e => { const b = e.target.closest('[data-path-lesson]'); if (b && !b.disabled) startLesson(b.dataset.pathLesson); });
-  $p('plUnits').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b && window.vaSetMode) window.vaSetMode(b.dataset.open); });
+  $p('plUnits').addEventListener('click', e => {
+    const b = e.target.closest('[data-path-lesson]'); if (b && !b.disabled) { startLesson(b.dataset.pathLesson); return; }
+    const o = e.target.closest('[data-open]'); if (o && window.vaSetMode) window.vaSetMode(o.dataset.open);
+  });
+  $p('plModules').addEventListener('click', e => { const b = e.target.closest('[data-module]'); if (!b) return; state.module = b.dataset.module; save(); renderHome(); });
+  $p('plReview').addEventListener('click', startReview);
   $p('plCheck').addEventListener('click', check);
   $p('plClose').addEventListener('click', () => { run = null; show('home'); });
   $p('plDoneBack').addEventListener('click', () => show('home'));

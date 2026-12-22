@@ -9,8 +9,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=0.5.0">
-  <title>Visual Academy · Light Lab 0.5.0</title>
+  <link rel="stylesheet" href="./styles.css?v=0.6.0">
+  <title>Visual Academy · Light Lab 0.6.0</title>
 </head>
 <body>
   <main class="app">
@@ -71,7 +71,9 @@
         <div class="pl-top"><div><span class="kicker" data-pl="kicker">LEARNING PATH</span><h2 id="plTitle" data-pl="title">Learn photo editing step by step</h2></div>
           <div class="pl-stats"><span id="plStreak"></span><span id="plXp"></span></div></div>
         <p class="vt-lead" data-pl="lead"></p>
+        <div id="plModules" class="pl-modules" role="group"></div>
         <p id="plToday" class="pl-today"></p>
+        <button id="plReview" type="button" class="pl-review"></button>
         <div id="plUnits" class="pl-units"></div>
         <p id="plAllDone" class="pl-today" hidden></p>
       </div>
@@ -86,7 +88,7 @@
       </div>
       <div id="plDone" class="pl-done" hidden>
         <p class="pl-done-icon" aria-hidden="true">🏆</p><h2 id="plDoneTitle"></h2>
-        <p id="plDoneXp" class="pl-done-xp"></p><p id="plDoneAcc"></p><p id="plDoneStreak"></p>
+        <p id="plDoneLevel" class="pl-done-level"></p><p id="plDoneXp" class="pl-done-xp"></p><p id="plDoneAcc"></p><p id="plDoneStreak"></p>
         <button id="plDoneBack" type="button" class="primary-btn"></button>
       </div>
     </section>
@@ -159,7 +161,7 @@
       </div>
       <p class="vt-honest" data-st="private"></p>
     </section>
-    <footer class="site-footer"><span data-i18n="privacy">Local-first, no account. Progress stays on this device until exported.</span><span>v0.5.0 · TEST</span></footer>
+    <footer class="site-footer"><span data-i18n="privacy">Local-first, no account. Progress stays on this device until exported.</span><span>v0.6.0 · TEST</span></footer>
     <dialog id="settingsDialog" class="settings-modal" aria-labelledby="settingsHeading">
       <div class="settings-head"><h2 id="settingsHeading" data-i18n="settings">Settings</h2><button id="closeSettings" type="button" class="close-settings" aria-label="Close" data-i18n-aria="close">×</button></div>
       <p data-i18n="settingsDescription">Learning progress stays on this device. Save a backup file or restore one here.</p>
@@ -190,9 +192,10 @@
       </details>
     </dialog>
   </main>
-  <script src="./app.js?v=0.5.0" defer></script>
-  <script src="./trainer.js?v=0.5.0" defer></script>
-  <script src="./studio.js?v=0.5.0" defer></script>
-  <script src="./path.js?v=0.5.0" defer></script>
+  <script src="./app.js?v=0.6.0" defer></script>
+  <script src="./trainer.js?v=0.6.0" defer></script>
+  <script src="./studio.js?v=0.6.0" defer></script>
+  <script src="./path-content.js?v=0.6.0" defer></script>
+  <script src="./path.js?v=0.6.0" defer></script>
 </body>
 </html>

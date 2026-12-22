@@ -1,6 +1,6 @@
 # PROJECT_STATE: Visual Academy / KuvaAkatemia
 
-Updated: 2026-12-22 · Version on `main`: 0.4.0 (0.5.0 in Claude's PR) · Rules: `AGENTS.md` · Product spec: `APP-SPEC.md`
+Updated: 2026-12-22 · Version on `main`: 0.4.0 (0.6.0 in Claude's PR #24) · Rules: `AGENTS.md` · Product spec: `APP-SPEC.md`
 
 ## What it is
 
@@ -19,7 +19,14 @@ Mobile-first, program-independent PWA for learning photo editing by doing: short
 - Silmätreeni (v0.3.0, PR #10): split-view "match the edit" game for exposure, contrast, temperature and saturation; 7 levels, unlock at 7/15★, XP, streak, hint button capping at 2★, snapped targets and gentle scoring.
 - Module 00A composition lesson (v0.3.1, PR #12): card above Module 01. Fixed a service-worker bug that cached every navigation as `index.html`.
 
-## In review (0.5.0, Claude's PR): learning path
+## In review (0.6.0, Claude's PR #24): modular learning path
+
+- Teemu 2026-12-22 ~22:58: many exercises with variations and a learning curve, a real game + learning platform, modular with "photography and editing" as the core package, plus colour isolation and other techniques; curriculum is Claude's call.
+- Content in `path-content.js` (loaded before `path.js`): `PATH_MODULES` core (Light, Contrast, Colour, Framing), shooting (aperture, shutter, ISO, triangle), colour (hue wheel, isolate one colour, adjust one colour). Lessons = learn cards + quiz bank + generator specs (`gens`). Add a module by adding an entry; engine needs no change unless a new exercise kind.
+- Engine `path.js`: generators (`PATH_GEN`: pick, hist, which, match, flaw, crop, level, isolateName/Pick, muteName) build new exercises every play from the 6 photos. 3 levels per lesson (`PATH_GRADED` 4/5/6 exercises; closer options, tighter tolerances); level 1 opens the next lesson; 👑 at level 3. Review button builds 6 exercises from started lessons weighted by `weak` (mistake counts). Simulated camera effects in `pathApply`: subject-masked blur (aperture), motion smear (shutter), seeded noise (ISO), hue isolate/mute.
+- State v2 `{v:2, level, weak, xp, streak, module}`; v1 `done` migrates to level 1. e2e reads the current exercise from `#plBody.vaExercise`. Range sliders snap to their step, so answers are checked with tolerance.
+
+### 0.5.0 base (same PR)
 
 - Teemu 2026-12-22: "the app should teach like Duolingo, tools and the rest". Home is now **Polku** (first tab): 4 units (Light, Contrast, Colour, Framing), 10 lessons of 5 exercises on the six photos. Exercise kinds: learn (explain + try a slider), pick, hist, which (which tool), quiz, match (one-tool slider, pass ≥60 vtScore), crop, level (straighten). Duolingo mechanics: progress bar, check → instant feedback, a wrong exercise returns at the end, +10 XP (+5 perfect, repeat +5), daily streak, lessons unlock in order. Extras per unit (tone lessons, Eye trainer, My photo, 00A) are always open and never block.
 - Storage `visual-academy-path-01` (done, xp, streak). Trainer state `mode` now defaults to `path`; a returning player whose stored home was `lessons` is moved to the path once. The tone lessons have no tab any more; they open from the Light unit (`[data-open="lessons"]`), and the Path tab stays lit there. Path nodes use `data-path-lesson` because app.js `refreshTabs` walks every `[data-lesson]`.
