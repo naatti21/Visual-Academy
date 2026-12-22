@@ -7,11 +7,14 @@ test('412px mobile opens, reviews deliberately, changes language and restores dr
   await page.locator('[data-lesson="2"]').click();
   await expect(page.locator('#lessonTitle')).toContainText('forest');
   await page.locator('#curve').focus();
+  const [x, y] = (await page.locator('#settingValue').innerText()).split('→').map(v => Number(v.trim()));
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
   await expect(page.locator('#coachTitle')).toHaveText('Explore first');
-  const originalValue = await page.locator('#settingValue').innerText();
+  // Wait for the rendered value of all three steps (the label updates on the next animation frame).
+  const originalValue = `${x} → ${y + 9}`;
+  await expect(page.locator('#settingValue')).toHaveText(originalValue);
   await page.reload();
   await expect(page.locator('#settingValue')).toHaveText(originalValue);
   await expect(page.locator('#resumeNote')).toContainText('restored');

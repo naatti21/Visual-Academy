@@ -123,3 +123,12 @@
 .vt-intro .section-label,.vt-map-head .kicker{text-transform:uppercase}
 .vt-level.resumable{border-color:#61abb0}.vt-level.resumable .vt-best{color:var(--aqua2)}
 .vt-hint{margin-top:8px;font-size:13px;color:#ffd98a;padding:6px 2px}.vt-hint-text{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:#2f2a1c;border:1px solid #8a7440;color:#ffe9b5;font-size:13px}
+
+/* v0.3.1: Module 00 (composition / cropping) entry above the tone lessons. */
+.module00{margin-top:12px!important;display:flex;align-items:center;gap:12px;justify-content:space-between;text-decoration:none;color:var(--ink);background:linear-gradient(120deg,#1d3a46,#172a3d);border:1px solid #4d8a8f;border-radius:13px;padding:12px 14px;margin:0 0 12px}
+.module00:hover{border-color:var(--aqua)}
+.m00-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.m00-text strong{font-size:16px}
+.m00-text small{color:#c9d8e3;font-size:12px;line-height:1.35}
+.m00-open{white-space:nowrap;font-weight:800;color:var(--aqua2);font-size:13px}
+@media(max-width:400px){.module00{flex-direction:column;align-items:flex-start}.m00-open{align-self:flex-end}}

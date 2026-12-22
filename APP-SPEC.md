@@ -57,6 +57,10 @@ Työ keskeytyy helposti: harjoituksen versio/kuvavariantti, käyräpisteet, työ
 - Näkyvyystesti on FI/EN-lokalisoitu ja testattu yksikkö- ja mobiili-E2E-tasolla; todellinen tummien sävyjen havaittavuus testataan vielä käyttäjälaitteilla.
 - Kaikkia tulevan oppimispolun ominaisuuksia, Kuvaklinikkaa, 3 liikkuvan pisteen harjoitusta, omaa kuvaa, RAWia tai pilvisynkronointia **ei ole vielä toteutettu**.
 
+## Moduuli 00A · Sama kuva, eri tarkoitus (0.3.1)
+
+Teemun lokakuussa puhelimella hyväksymä sommittelu- ja rajausharjoitus (v7, PR #6) on nyt sovelluksessa. Se avautuu oppituntinäkymän ylimmästä kortista ja on erillinen sivu `lessons/00a.html`. Siinä on viisi vaihetta: havainnoi → juliste → tiedotuskuva → yhteenveto → kolme rajausta (koko kuva, tiedotusrajaus vasemmalla ja taiteellinen rajaus oikealla). Rajausten pikselikoordinaatit on lukittu, eikä taiteellisia valintoja arvioida. Kuva on tekoälyllä luotu ja upotettu WebP-muodossa, ja sivu kertoo tämän. Harjoitus ei tallenna mitään eikä koske Moduuli 01:n edistymiseen. Kuvavertailu 00B (PR #5) ei ole vielä mukana.
+
 ## Silmätreeni (0.3.0) — pelillinen harjoittelutila
 
 Erillinen pelitila oppituntien rinnalla (välilehti *Silmätreeni*). Tavoite: tehdä jokaisen kuvankäsittelyohjelman perustyökalut tutuiksi ja treenata silmää huomaamaan, mitä kukin työkalu tekee.

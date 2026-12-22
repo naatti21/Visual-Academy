@@ -92,7 +92,7 @@ test('photos and tool icons work offline, including a round restored on a narrow
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   const assets = await page.evaluate(async () => {
-    const cache = (await caches.keys()).find(key => key.startsWith('visual-academy-v031-'));
+    const cache = (await caches.keys()).find(key => key.startsWith('visual-academy-'));
     const requests = await (await caches.open(cache)).keys();
     return requests.map(r => r.url).filter(url => url.includes('/assets/trainer/'));
   });
