@@ -75,6 +75,15 @@ Erillinen pelitila oppituntien rinnalla (välilehti *Silmätreeni*). Tavoite: te
 - **Tallennus:** oma localStorage-avain `visual-academy-trainer-01` (tasojen parhaat tähdet, XP, paras putki, valittu tila, keskeneräinen kierros). Oppituntien edistymiseen ei kosketa, joten migraatiota ei tarvita. Keskeneräinen kierros palautuu samoilla säädöillä; jo pisteytettyä kierrosta ei voi pelata uudelleen sivun latauksella. Silmätreeni ei ole vielä mukana varmuuskopiotiedostossa.
 - **Kuvat:** kolme proseduraalista näkymää (satama, tori ja oppituntien metsä). Värilliset tasot käyttävät vain värikkäitä näkymiä.
 
+## Oppimispolku (0.5.0): opetus Duolingon tapaan
+
+Teemu 22.12.: "Äpin pitäisi opettaa Duolingon tapaan. Työkalut ja muut." Sovellus avautuu nyt *Polku*-näkymään.
+
+- **Rakenne:** 4 yksikköä (Valo, Kontrasti, Väri, Rajaus), joissa on yhteensä 10 oppituntia. Jokaisessa oppitunnissa on noin 5 lyhyttä tehtävää. Oppitunnit avautuvat järjestyksessä. Yksiköiden lisäharjoitukset (Valolaboratorio, Silmätreeni, Oma kuva ja Sommittelu 00A) ovat aina auki eivätkä estä etenemistä.
+- **Tehtävätyypit:** selitys + kokeilu liukusäätimellä, valitse kuva, valitse histogrammi, millä työkalulla muutos tehtiin, monivalinta, säädä tavoitteeseen, valitse rajaus ja suorista horisontti.
+- **Pelimekaniikka:** edistymispalkki, Tarkista-painike ja heti tuleva palaute (miksi oikein tai väärin). Väärin mennyt tehtävä tulee uudelleen oppitunnin lopussa. Oppitunti antaa +10 XP, virheetön +5 lisää ja kertaus +5. Päiväputki kasvaa jokaisena päivänä, jona tekee vähintään yhden oppitunnin. Sydämiä tai muita rangaistuksia ei ole, koska tavoite on oppia, ei pelätä virheitä.
+- **Tallennus:** oma avain `visual-academy-path-01`. Muiden osioiden tallennukseen ei kosketa.
+
 ## Oma kuva (0.4.0): opitun käyttö omaan kuvaan
 
 Kolmas välilehti *Oma kuva*. Käyttäjä avaa kuvan puhelimestaan (tai harjoittelee yhdellä kuudesta valokuvasta) ja säätää sitä samoilla neljällä työkalulla kuin Silmätreenissä. Tarkoitus on siirtää harjoiteltu taito omiin kuviin.

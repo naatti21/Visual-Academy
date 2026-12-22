@@ -62,8 +62,9 @@ test('eye trainer: play, survive reload, score a round and unlock levels', async
   await page.locator('#vtSummaryMap').click();
   await expect(page.locator('#vtXp')).not.toHaveText('XP 0');
 
-  // Lessons are untouched and still the default surface when switching back.
-  await page.locator('[data-mode="lessons"]').click();
+  // Lessons are untouched and open from the learning path when switching back.
+  await page.locator('.mode-tab[data-mode="path"]').click();
+  await page.locator('#path [data-open="lessons"]').click();
   await expect(page.locator('#lessonTitle')).toBeVisible();
   await expect(page.locator('#trainer')).toBeHidden();
 

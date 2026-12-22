@@ -75,7 +75,9 @@ test('levels unlock in order with enough stars', () => {
   assert.equal(api.vtUnlockedCount({ exposure: api.VT_UNLOCK - 1, contrast: 15 }), 1);
 });
 test('stored trainer state is validated and never trusted blindly', () => {
-  assert.equal(api.vtValidState(null).mode, 'lessons');
+  assert.equal(api.vtValidState(null).mode, 'path'); // new players start on the learning path
+  assert.equal(api.vtValidState({ v: 1, mode: 'lessons' }).mode, 'lessons');
+  assert.equal(api.vtValidState({ v: 1, mode: 'nope' }).mode, 'path');
   assert.equal(api.vtValidState({ v: 2, xp: 5 }).xp, 0);
   const s = api.vtValidState({ v: 1, xp: 120, bestStreak: 3, mode: 'trainer', best: { exposure: 99, nope: 3 },
     run: { level: 0, round: 1, stars: [2], scene: 1, seed: 9, target: { exposure: 9 }, params: { exposure: 0.5 } } });

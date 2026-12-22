@@ -1,7 +1,11 @@
 import { test, expect } from '@playwright/test';
 
+// The home screen is the learning path (0.5.0); the tone lessons open from its Light unit.
+const openLessons = page => page.locator('#path [data-open="lessons"]').click();
+
 test('412px mobile opens, reviews deliberately, changes language and restores drafts', async ({page}) => {
   await page.goto('/');
+  await openLessons(page);
   await expect(page.locator('#lessonTitle')).toContainText('alley');
   await expect(page.locator('#coachTitle')).toHaveText('Explore first');
   await page.locator('[data-lesson="2"]').click();
@@ -35,6 +39,7 @@ test('412px mobile opens, reviews deliberately, changes language and restores dr
 
 test('correct understanding is not erased by further experimentation', async ({page}) => {
   await page.goto('/');
+  await openLessons(page);
   await page.locator('#langSelect').selectOption('fi');
   await page.locator('#curve').focus();
   for(let i=0;i<15;i++)await page.keyboard.press('ArrowUp');
@@ -56,6 +61,7 @@ test('old progress is preserved and corrupt imports do not wipe local drafts', a
     }
   });
   await page.goto('/');
+  await openLessons(page);
   await expect(page.locator('#tick0')).toContainText('✓');
   const initialValue = await page.locator('#settingValue').innerText();
   await page.locator('#curve').focus();
@@ -75,6 +81,7 @@ test('old progress is preserved and corrupt imports do not wipe local drafts', a
 
 test('installed shell remains available offline after initial cache warmup', async ({page,context}) => {
   await page.goto('/');
+  await openLessons(page);
   await page.evaluate(async()=>{ if('serviceWorker' in navigator) await navigator.serviceWorker.ready; });
   await page.reload();
   await context.setOffline(true);

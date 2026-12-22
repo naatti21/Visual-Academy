@@ -1,6 +1,6 @@
 # PROJECT_STATE: Visual Academy / KuvaAkatemia
 
-Updated: 2026-12-22 · Version on `main`: 0.3.1 (0.4.0 in Claude's PR) · Rules: `AGENTS.md` · Product spec: `APP-SPEC.md`
+Updated: 2026-12-22 · Version on `main`: 0.4.0 (0.5.0 in Claude's PR) · Rules: `AGENTS.md` · Product spec: `APP-SPEC.md`
 
 ## What it is
 
@@ -8,7 +8,7 @@ Mobile-first, program-independent PWA for learning photo editing by doing: short
 
 ## Architecture and files
 
-- Plain HTML/CSS/JS, no framework: `index.html`, `app.js` (lessons, Module 01 "Light", i18n strings), `trainer.js` (Silmätreeni game), `studio.js` (My photo / Oma kuva), `lessons/00a.html` (Module 00 composition lesson), `styles.css`, `sw.js`, `manifest.webmanifest`. Asset version query `?v=0.3.1` in `sw.js` CORE.
+- Plain HTML/CSS/JS, no framework: `index.html`, `app.js` (lessons, Module 01 "Light", i18n strings), `trainer.js` (Silmätreeni game), `path.js` (learning path / Polku, home screen), `studio.js` (My photo / Oma kuva), `lessons/00a.html` (Module 00 composition lesson), `styles.css`, `sw.js`, `manifest.webmanifest`. Asset version query `?v=0.3.1` in `sw.js` CORE.
 - Pages: Quality gate → `.github/workflows/pages.yml`, which copies an explicit file list. A new runtime file must be added there AND in `tests/deploy-gate.test.mjs` AND `sw.js` CORE.
 - Storage is local only: lesson progress, and Silmätreeni under its own key `visual-academy-trainer-01`. Manual JSON backup export/import; no account.
 - Tests: `npm install --no-audit --no-fund` (no lockfile), `npm test` (node --test + Playwright `tests/e2e/`). In the cloud container use an untracked root wrapper config with `launchOptions.executablePath` = `/opt/pw-browsers/chromium`.
@@ -19,7 +19,13 @@ Mobile-first, program-independent PWA for learning photo editing by doing: short
 - Silmätreeni (v0.3.0, PR #10): split-view "match the edit" game for exposure, contrast, temperature and saturation; 7 levels, unlock at 7/15★, XP, streak, hint button capping at 2★, snapped targets and gentle scoring.
 - Module 00A composition lesson (v0.3.1, PR #12): card above Module 01. Fixed a service-worker bug that cached every navigation as `index.html`.
 
-## In review (0.4.0, Claude's PR, includes Codex PR #13)
+## In review (0.5.0, Claude's PR): learning path
+
+- Teemu 2026-12-22: "the app should teach like Duolingo, tools and the rest". Home is now **Polku** (first tab): 4 units (Light, Contrast, Colour, Framing), 10 lessons of 5 exercises on the six photos. Exercise kinds: learn (explain + try a slider), pick, hist, which (which tool), quiz, match (one-tool slider, pass ≥60 vtScore), crop, level (straighten). Duolingo mechanics: progress bar, check → instant feedback, a wrong exercise returns at the end, +10 XP (+5 perfect, repeat +5), daily streak, lessons unlock in order. Extras per unit (tone lessons, Eye trainer, My photo, 00A) are always open and never block.
+- Storage `visual-academy-path-01` (done, xp, streak). Trainer state `mode` now defaults to `path`; a returning player whose stored home was `lessons` is moved to the path once. The tone lessons have no tab any more; they open from the Light unit (`[data-open="lessons"]`), and the Path tab stays lit there. Path nodes use `data-path-lesson` because app.js `refreshTabs` walks every `[data-lesson]`.
+- Content is tested in `tests/path.test.mjs` (both languages, answers in range, crops share one aspect); `tests/e2e/path.spec.mjs` completes every lesson.
+
+## Done in 0.4.0 (merged 2026-12-22, PR #21)
 
 - Codex photo pack (#13, closes #11): six AI-generated photorealistic Silmätreeni scenes in `assets/trainer/` (WebP 960×540) + four tool icons, merged with main (00A + photos both in Pages and SW CORE).
 - My photo (Oma kuva), third mode tab: open a phone photo or one of the six samples, edit with the same four tools (`vtApply`), live histogram with red clip marks, hold-to-compare, save a JPEG copy (long side max 4096). Coach = `stAnalyze` + `stAdvice`: up to three measured tips (clipping, dark/bright, flat, warm/cool cast, loud/pale colours), each naming the tool and direction and highlighting its slider. The photo is never uploaded or stored. Mode is stored in the trainer state (`mode: lessons|trainer|studio`).

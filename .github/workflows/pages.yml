@@ -54,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p site/icons site/assets site/lessons
-          cp index.html app.js trainer.js studio.js styles.css sw.js manifest.webmanifest site/
+          cp index.html app.js trainer.js studio.js path.js styles.css sw.js manifest.webmanifest site/
           cp icons/icon-192.png icons/icon-512.png site/icons/
           cp lessons/00a.html site/lessons/
           cp -R assets/trainer site/assets/
@@ -62,6 +62,7 @@ jobs:
           test -s site/app.js
           test -s site/trainer.js
           test -s site/studio.js
+          test -s site/path.js
           test -s site/lessons/00a.html
           test -s site/sw.js
           test -s site/manifest.webmanifest
