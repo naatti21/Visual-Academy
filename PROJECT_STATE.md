@@ -40,6 +40,8 @@ Mobile-first, program-independent PWA for learning photo editing by doing: short
 
 ## Open work
 
+- Kuvapaketti 2 (#25): 12 lisensoitua 960×540 WebP-opetuskuvaa ja [kohde-/väri- ja lähdemetadata](docs/photo-pack-2.md) valmiina erilliselle katselmoinnille. Kuvia ei vielä käytetä koodissa: Claude kytkee ne polun generaattoriin ja lisää vasta silloin Pages-, SW- ja testilistat sekä attribuutiot sovellukseen.
+
 - PR #5 (00B image comparison, October) and #7 (old docs refresh, superseded by this file) are stale.
 - Real phone testing by Teemu is still the main gate.
 
