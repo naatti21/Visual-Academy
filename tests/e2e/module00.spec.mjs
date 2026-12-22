@@ -1,14 +1,19 @@
 import { test, expect } from '@playwright/test';
 
+// The home screen is the learning path (0.5.0); the tone lessons open from its Light unit.
+const openLessons = page => page.locator('#path [data-open="lessons"]').click();
+
 test('Module 00 composition lesson is reachable from the lessons view in the current language', async ({page}) => {
   await page.goto('/');
+  await openLessons(page);
   await expect(page.locator('#module00Link')).toBeVisible();
   await page.locator('#langSelect').selectOption('fi');
   await expect(page.locator('#module00Link')).toContainText('Sama kuva, eri tarkoitus');
   await expect(page.locator('#module00Link')).toHaveAttribute('href', './lessons/00a.html?lang=fi');
   await page.locator('[data-mode="trainer"]').click();
   await expect(page.locator('#module00Link')).toBeHidden();
-  await page.locator('[data-mode="lessons"]').click();
+  await page.locator('.mode-tab[data-mode="path"]').click();
+  await openLessons(page);
   await page.locator('#module00Link').click();
   await expect(page).toHaveURL(/lessons\/00a\.html\?lang=fi/);
   await expect(page.locator('#heading')).toContainText('Sama kuva');
@@ -28,6 +33,7 @@ test('Module 00 composition lesson is reachable from the lessons view in the cur
 
 test('offline: lesson 00A and the home page each open with their own content, also with ?lang=', async ({page, context}) => {
   await page.goto('/');
+  await openLessons(page);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.reload(); // now controlled by the service worker
   expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);

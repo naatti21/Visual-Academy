@@ -9,8 +9,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=0.4.0">
-  <title>Visual Academy · Light Lab 0.4.0</title>
+  <link rel="stylesheet" href="./styles.css?v=0.6.0">
+  <title>Visual Academy · Light Lab 0.6.0</title>
 </head>
 <body>
   <main class="app">
@@ -22,7 +22,7 @@
       </div>
     </header>
     <nav class="mode-tabs" aria-label="Mode">
-      <button type="button" class="mode-tab active" data-mode="lessons" aria-pressed="true"><span aria-hidden="true">📘</span> <span data-vt="modeLessons">Lessons</span></button>
+      <button type="button" class="mode-tab active" data-mode="path" aria-pressed="true"><span aria-hidden="true">🧭</span> <span data-vt="modePath">Path</span></button>
       <button type="button" class="mode-tab" data-mode="trainer" aria-pressed="false"><span aria-hidden="true">🎯</span> <span data-vt="modeTrainer">Eye trainer</span></button>
       <button type="button" class="mode-tab" data-mode="studio" aria-pressed="false"><span aria-hidden="true">📷</span> <span data-vt="modeStudio">My photo</span></button>
     </nav>
@@ -66,6 +66,32 @@
         <p class="footnote" data-i18n="footnote">An 8-bit pixel-based learning model, not a RAW editor. The histogram and feedback are calculated from the modified image, not staged animations.</p>
       </section>
     </div>
+    <section id="path" class="path" aria-labelledby="plTitle">
+      <div id="plHome">
+        <div class="pl-top"><div><span class="kicker" data-pl="kicker">LEARNING PATH</span><h2 id="plTitle" data-pl="title">Learn photo editing step by step</h2></div>
+          <div class="pl-stats"><span id="plStreak"></span><span id="plXp"></span></div></div>
+        <p class="vt-lead" data-pl="lead"></p>
+        <div id="plModules" class="pl-modules" role="group"></div>
+        <p id="plToday" class="pl-today"></p>
+        <button id="plReview" type="button" class="pl-review"></button>
+        <div id="plUnits" class="pl-units"></div>
+        <p id="plAllDone" class="pl-today" hidden></p>
+      </div>
+      <div id="plLesson" class="pl-lesson" hidden>
+        <div class="pl-lesson-top"><button id="plClose" type="button" class="pl-close">✕</button>
+          <div class="pl-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="plBar"></span></div></div>
+        <div id="plBody" class="pl-body"></div>
+        <div class="pl-foot">
+          <section id="plFeedback" class="pl-feedback" hidden aria-live="polite"><strong id="plFeedbackHead"></strong><p id="plFeedbackText"></p></section>
+          <button id="plCheck" type="button" class="primary-btn pl-check">Check</button>
+        </div>
+      </div>
+      <div id="plDone" class="pl-done" hidden>
+        <p class="pl-done-icon" aria-hidden="true">🏆</p><h2 id="plDoneTitle"></h2>
+        <p id="plDoneLevel" class="pl-done-level"></p><p id="plDoneXp" class="pl-done-xp"></p><p id="plDoneAcc"></p><p id="plDoneStreak"></p>
+        <button id="plDoneBack" type="button" class="primary-btn"></button>
+      </div>
+    </section>
     <section id="trainer" class="trainer" hidden aria-label="Eye trainer">
       <div id="vtMap">
         <div class="vt-map-head"><div><span class="kicker" data-vt="mapKicker">GAME · EYE TRAINER</span><h2 data-vt="mapTitle">Match the edit</h2></div>
@@ -101,6 +127,8 @@
               <ul id="vtResultList" class="vt-verdicts"></ul>
               <p id="vtResultTip" class="vt-tip"></p>
               <p id="vtStreak" class="vt-streak"></p>
+              <p id="vtPracticeNote" class="vt-tip" hidden></p>
+              <button id="vtPractice" type="button" class="secondary-btn" hidden>🔧 Fix it yourself</button>
               <button id="vtNext" type="button" class="primary-btn">Next round →</button>
             </section>
           </div>
@@ -135,7 +163,7 @@
       </div>
       <p class="vt-honest" data-st="private"></p>
     </section>
-    <footer class="site-footer"><span data-i18n="privacy">Local-first, no account. Progress stays on this device until exported.</span><span>v0.4.0 · TEST</span></footer>
+    <footer class="site-footer"><span data-i18n="privacy">Local-first, no account. Progress stays on this device until exported.</span><span>v0.6.0 · TEST</span></footer>
     <dialog id="settingsDialog" class="settings-modal" aria-labelledby="settingsHeading">
       <div class="settings-head"><h2 id="settingsHeading" data-i18n="settings">Settings</h2><button id="closeSettings" type="button" class="close-settings" aria-label="Close" data-i18n-aria="close">×</button></div>
       <p data-i18n="settingsDescription">Learning progress stays on this device. Save a backup file or restore one here.</p>
@@ -166,8 +194,10 @@
       </details>
     </dialog>
   </main>
-  <script src="./app.js?v=0.4.0" defer></script>
-  <script src="./trainer.js?v=0.4.0" defer></script>
-  <script src="./studio.js?v=0.4.0" defer></script>
+  <script src="./app.js?v=0.6.0" defer></script>
+  <script src="./trainer.js?v=0.6.0" defer></script>
+  <script src="./studio.js?v=0.6.0" defer></script>
+  <script src="./path-content.js?v=0.6.0" defer></script>
+  <script src="./path.js?v=0.6.0" defer></script>
 </body>
 </html>

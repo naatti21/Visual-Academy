@@ -154,7 +154,7 @@ function vtValidParams(p) {
   return out;
 }
 function vtValidState(raw) {
-  const state = { v: 1, best: {}, xp: 0, bestStreak: 0, mode: 'lessons', run: null };
+  const state = { v: 1, best: {}, xp: 0, bestStreak: 0, mode: 'path', run: null };
   if (!raw || typeof raw !== 'object' || raw.v !== 1) return state;
   for (const level of VT_LEVELS) {
     const b = Number(raw.best?.[level.id]);
@@ -162,7 +162,7 @@ function vtValidState(raw) {
   }
   state.xp = Math.max(0, Math.round(Number(raw.xp) || 0));
   state.bestStreak = Math.max(0, Math.round(Number(raw.bestStreak) || 0));
-  state.mode = ['trainer', 'studio'].includes(raw.mode) ? raw.mode : 'lessons';
+  state.mode = ['lessons', 'trainer', 'studio'].includes(raw.mode) ? raw.mode : 'path';
   const run = raw.run;
   if (run && Number.isInteger(run.level) && run.level >= 0 && run.level < VT_LEVELS.length &&
       Number.isInteger(run.round) && run.round >= 0 && run.round <= VT_ROUNDS && (run.round < VT_ROUNDS || run.done === true) &&
@@ -181,12 +181,14 @@ function vtValidState(raw) {
 // ---------------------------------------------------------------- text
 const VT_TEXT = {
   en: {
-    modeLessons: 'Lessons', modeTrainer: 'Eye trainer', modeStudio: 'My photo',
+    modeLessons: 'Lessons', modeTrainer: 'Eye trainer', modeStudio: 'My photo', modePath: 'Path',
     mapKicker: 'GAME · EYE TRAINER', mapTitle: 'Match the edit',
     mapLead: 'The left half is the target, the right half is your edit. Move the sliders until the seam disappears. These are the same tools every photo editor has.',
     xp: 'XP', bestStreak: 'Best streak', continueRun: (r, n) => `▶ Continue ${r}/${n}`, locked: n => `Unlocks with ${n}★ from the previous level`, play: 'Play', replay: 'Play again',
     level: 'Level', round: (r, n) => `Round ${r}/${n}`, back: '← Levels',
     target: 'TARGET', yours: 'YOU', holdTarget: 'Hold: whole target', holdYours: 'Hold: whole yours', histTarget: 'Target', histYours: 'You',
+    practice: '🔧 Fix it yourself (stars stay the same)', practiceScore: s => `Now ${s}/100: drag each slider onto its yellow mark`,
+    practiceNote: done => done ? 'All tools match. Compare the halves: this is the target.' : 'Practice: the yellow marks show the target values. Watch what changes in the picture.',
     lock: 'Lock in my guess', next: 'Next round →', finish: 'See results →', reset: '↺ Reset',
     newTools: 'Your tools in this level', start: 'Start level',
     perfect: 'Spot on!', great: 'Great eye!', good: 'Close!', meh: 'Getting there', miss: 'Not quite',
@@ -237,12 +239,14 @@ const VT_TEXT = {
     },
   },
   fi: {
-    modeLessons: 'Oppitunnit', modeTrainer: 'Silmätreeni', modeStudio: 'Oma kuva',
+    modeLessons: 'Oppitunnit', modeTrainer: 'Silmätreeni', modeStudio: 'Oma kuva', modePath: 'Polku',
     mapKicker: 'PELI · SILMÄTREENI', mapTitle: 'Osu samaan säätöön',
     mapLead: 'Vasen puolisko on tavoite, oikea on sinun säätösi. Liikuta liukusäätimiä, kunnes sauma katoaa. Samat työkalut löytyvät jokaisesta kuvankäsittelyohjelmasta.',
     xp: 'XP', bestStreak: 'Paras putki', continueRun: (r, n) => `▶ Jatka ${r}/${n}`, locked: n => `Avautuu, kun edellisestä tasosta on ${n}★`, play: 'Pelaa', replay: 'Pelaa uudelleen',
     level: 'Taso', round: (r, n) => `Kierros ${r}/${n}`, back: '← Tasot',
     target: 'TAVOITE', yours: 'SINÄ', holdTarget: 'Pidä: koko tavoite', holdYours: 'Pidä: koko oma', histTarget: 'Tavoite', histYours: 'Sinä',
+    practice: '🔧 Korjaa itse (tähdet eivät muutu)', practiceScore: s => `Nyt ${s}/100: vedä jokainen liukusäädin keltaiseen merkkiin`,
+    practiceNote: done => done ? 'Kaikki säädöt osuvat. Vertaa puoliskoja: tältä tavoite näyttää.' : 'Harjoittelu: keltaiset merkit näyttävät tavoitearvot. Katso, mikä kuvassa muuttuu.',
     lock: 'Lukitse arvaus', next: 'Seuraava kierros →', finish: 'Katso tulos →', reset: '↺ Nollaa',
     newTools: 'Tämän tason työkalut', start: 'Aloita taso',
     perfect: 'Napakymppi!', great: 'Tarkka silmä!', good: 'Lähellä!', meh: 'Suunta on oikea', miss: 'Ei vielä',
@@ -392,7 +396,7 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
   const sctx = scratch.getContext('2d', { willReadFrequently: true });
   let state = vtValidState(null);
   try { state = vtValidState(JSON.parse(localStorage.getItem(VT_KEY) || 'null')); } catch (e) { /* keep defaults */ }
-  let run = state.run, sourcePx = null, targetPx = null, yoursPx = null, locked = false, hold = null, pending = false, resumed = !!run;
+  let run = state.run, sourcePx = null, targetPx = null, yoursPx = null, locked = false, practice = false, hold = null, pending = false, resumed = !!run;
   let introShown = !!run;
   // A round that was already scored is never replayed after a reload: move on to a fresh round,
   // or bank the level result if it was the last round.
@@ -469,6 +473,7 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
     pending = false;
     yoursPx = vtApply(sourcePx, run.params);
     paint(); drawHist();
+    if (practice) renderPracticeScore();
   }
   const requestRender = () => { if (!pending) { pending = true; requestAnimationFrame(render); } };
 
@@ -484,7 +489,7 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
   }
   function startLevel(i) {
     run = { level: i, round: 0, stars: [], streak: 0 };
-    newRound(); locked = false; introShown = false; resumed = false; save(); showPlay();
+    newRound(); locked = false; practice = false; introShown = false; resumed = false; save(); showPlay();
   }
   function prepareRound() {
     buildScene(run.scene, run.seed);
@@ -528,11 +533,12 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
       toolHeading(row.querySelector('label'), tool);
       const input = row.querySelector('input');
       input.value = run.params[tool];
-      input.disabled = locked;
+      input.disabled = locked && !practice;
       input.addEventListener('input', () => {
         run.params[tool] = Number(input.value); updateOutputs(); queueSave(); requestRender();
+        if (practice) renderResult();
       });
-      input.addEventListener('dblclick', () => { if (locked) return; input.value = 0; run.params[tool] = 0; updateOutputs(); queueSave(); requestRender(); });
+      input.addEventListener('dblclick', () => { if (locked && !practice) return; input.value = 0; run.params[tool] = 0; updateOutputs(); queueSave(); requestRender(); });
       box.appendChild(row);
     }
     updateOutputs();
@@ -593,6 +599,21 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
     $t('vtResultTip').textContent = tipTool ? T.tips[tipTool] : '';
     $t('vtStreak').textContent = run.streak >= 2 ? T.streak(run.streak) : '';
     $t('vtNext').textContent = last ? T.finish : T.next;
+    const fix = $t('vtPractice');
+    fix.hidden = practice || !tipTool;
+    fix.textContent = T.practice;
+    $t('vtPracticeNote').hidden = !practice;
+    $t('vtPracticeNote').textContent = practice ? T.practiceNote(tipTool === null) : '';
+  }
+  // After locking in, the player may drag the sliders onto the goal marks and watch the picture change.
+  // Stars and XP are already counted, so this is pure practice for seeing the difference.
+  function renderPracticeScore() {
+    const score = vtScore(vtDifference(yoursPx, targetPx));
+    $t('vtResultScore').textContent = L().practiceScore(score);
+  }
+  function startPractice() {
+    if (!locked || practice) return;
+    practice = true; $t('vtReset').disabled = false; buildSliders(); renderResult(); render();
   }
   function renderSummary() {
     if (!lastSummary) return;
@@ -603,7 +624,7 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
   }
   function nextRound() {
     if (run.round >= VT_ROUNDS) return finishLevel();
-    newRound(); locked = false; resumed = false; save(); showPlay();
+    newRound(); locked = false; practice = false; resumed = false; save(); showPlay();
   }
   function finishLevel() {
     const total = run.stars.reduce((a, b) => a + b, 0), lv = level();
@@ -651,7 +672,7 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
     $t('vtResult').hidden = !locked;
     if (locked) renderResult();
     $t('vtLock').hidden = locked;
-    $t('vtReset').disabled = locked;
+    $t('vtReset').disabled = locked && !practice;
     if (!sourcePx || canvas.dataset.round !== `${run.seed}`) { canvas.dataset.round = `${run.seed}`; prepareRound(); }
     else { buildSliders(); render(); }
   }
@@ -684,19 +705,25 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
     }
   }
   function setMode(mode) {
-    if (!['lessons', 'trainer', 'studio'].includes(mode) || (mode === 'studio' && !$t('studio'))) mode = 'lessons';
+    if (!['path', 'lessons', 'trainer', 'studio'].includes(mode) || (mode === 'studio' && !$t('studio')) || (mode === 'path' && !$t('path'))) mode = $t('path') ? 'path' : 'lessons';
     state.mode = mode; save();
     const trainer = mode === 'trainer';
-    document.querySelectorAll('[data-mode]').forEach(b => { b.classList.toggle('active', b.dataset.mode === mode); b.setAttribute('aria-pressed', String(b.dataset.mode === mode)); });
+    // The tone lessons are part of the learning path, so the Path tab stays lit while they are open.
+    const tab = mode === 'lessons' && $t('path') ? 'path' : mode;
+    document.querySelectorAll('.mode-tab').forEach(b => { b.classList.toggle('active', b.dataset.mode === tab); b.setAttribute('aria-pressed', String(b.dataset.mode === tab)); });
     for (const sel of ['.intro', '.module00', '.lesson-tabs', '.workspace', '.footnote']) document.querySelectorAll(sel).forEach(el => { el.hidden = mode !== 'lessons'; });
     $t('trainer').hidden = !trainer;
     if ($t('studio')) $t('studio').hidden = mode !== 'studio';
+    if ($t('path')) $t('path').hidden = mode !== 'path';
     document.dispatchEvent(new CustomEvent('va:mode', { detail: mode }));
     if (trainer) { if (run) showPlay(); else show('map'); }
   }
 
   // events
-  document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  // Delegated: learning-path nodes that open a mode are drawn after this script runs.
+  document.addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b && !b.disabled) setMode(b.dataset.mode); });
+  window.vaSetMode = setMode;
+  window.vaMode = () => state.mode;
   $t('vtLevels').addEventListener('click', e => { const b = e.target.closest('[data-level]'); if (!b || b.disabled) return;
     const i = Number(b.dataset.level);
     // Picking the level that is in progress continues it; restarting is "Play again" on the summary.
@@ -705,7 +732,8 @@ if (typeof document !== 'undefined' && document.getElementById('trainer')) (() =
   $t('vtLock').addEventListener('click', lockIn);
   $t('vtHint').addEventListener('click', () => { if (locked || !run) return; run.hinted = true; save(); renderHint(); });
   $t('vtNext').addEventListener('click', nextRound);
-  $t('vtReset').addEventListener('click', () => { if (locked) return; run.params = { exposure: 0, contrast: 0, temp: 0, saturation: 0 }; buildSliders(); queueSave(); requestRender(); });
+  $t('vtPractice').addEventListener('click', startPractice);
+  $t('vtReset').addEventListener('click', () => { if (locked && !practice) return; run.params = { exposure: 0, contrast: 0, temp: 0, saturation: 0 }; buildSliders(); queueSave(); requestRender(); if (practice) renderResult(); });
   $t('vtBack').addEventListener('click', () => { if (locked) nextRoundSilently(); save(); show('map'); });
   function nextRoundSilently() { if (run.round >= VT_ROUNDS) { finishLevel(); return; } newRound(); locked = false; }
   $t('vtSummaryRetry').addEventListener('click', e => startLevel(Number(e.currentTarget.dataset.level)));

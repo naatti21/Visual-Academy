@@ -1,7 +1,11 @@
 import { test, expect } from '@playwright/test';
 
+// The home screen is the learning path (0.5.0); the tone lessons open from its Light unit.
+const openLessons = page => page.locator('#path [data-open="lessons"]').click();
+
 test('optional visibility check preserves draft and scores across mobile reload', async ({page}) => {
   await page.goto('/');
+  await openLessons(page);
   await page.locator('#langSelect').selectOption('fi');
   await page.locator('#curve').focus();
   const initialValue = await page.locator('#settingValue').innerText();
@@ -35,6 +39,7 @@ test('optional visibility check preserves draft and scores across mobile reload'
 
 test('skipping visibility check never blocks learning; check remains in settings', async ({page}) => {
   await page.goto('/');
+  await openLessons(page);
   await expect(page.locator('#visibilityReminder')).toBeVisible();
   await page.locator('#visibilityDismiss').click();
   await expect(page.locator('#visibilityReminder')).toBeHidden();
