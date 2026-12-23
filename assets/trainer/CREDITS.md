@@ -19,3 +19,8 @@ tavoitesäädöt tehdään vasta pelissä.
 
 Hakemiston `icons/` neljä SVG-kuvaketta ovat projektia varten käsin
 kirjoitettua vektorigrafiikkaa.
+
+## Kuvapaketti 2
+
+12 uutta kolmansien osapuolten valokuvaa on lisensoitu ja rajattu opetusmateriaaliin.
+[Täydet tekijä-, lähde-, lisenssi- ja muutostiedot](../../docs/photo-pack-2.md).

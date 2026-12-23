@@ -97,7 +97,7 @@ test('photos and tool icons work offline, including a round restored on a narrow
     const requests = await (await caches.open(cache)).keys();
     return requests.map(r => r.url).filter(url => url.includes('/assets/trainer/'));
   });
-  expect(assets.filter(url => url.endsWith('.webp'))).toHaveLength(6);
+  expect(assets.filter(url => url.endsWith('.webp'))).toHaveLength(18);
   expect(assets.filter(url => url.endsWith('.svg'))).toHaveLength(4);
   await context.setOffline(true);
   await page.reload();
@@ -131,7 +131,7 @@ test('photos and tool icons work offline, including a round restored on a narrow
       pixels: Array.from(vtApply(ctx.getImageData(300, 100, 8, 8).data, {}))
     };
   }, assets);
-  expect(expected.sizes).toEqual(Array(6).fill([960, 540]));
+  expect(expected.sizes).toEqual(Array(18).fill([960, 540]));
   await expect.poll(() => page.locator('#vtCanvas').evaluate(canvas =>
     Array.from(canvas.getContext('2d').getImageData(300, 100, 8, 8).data))).toEqual(expected.pixels);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);

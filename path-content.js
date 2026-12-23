@@ -24,9 +24,13 @@ const PATH_COLOURS = [
 // Colours that really exist in each photo (measured), used for colour isolation.
 const PATH_PHOTO_COLOURS = {
   food: ['red', 'green'], city: ['blue', 'orange'], portrait: ['green'], interior: ['orange', 'green'], lake: ['orange'],
+  // Photo pack 2 (#26), colours measured by Codex in docs/photo-pack-2.md.
+  umbrella: ['red'], taxi: ['yellow'], tulips: ['red', 'yellow', 'purple', 'green'], market: ['red', 'orange', 'yellow', 'green', 'blue'],
+  cafe: ['blue', 'orange'], kitchen: ['orange'], beach: ['blue'], harbour: ['blue', 'orange'],
 };
 // Photos with a clear subject get a sharp ellipse for aperture (depth of field); others blur evenly.
-const PATH_SUBJECT = { portrait: [0.5, 0.47, 0.24, 0.62], food: [0.5, 0.52, 0.3, 0.5] };
+const PATH_SUBJECT = { portrait: [0.5, 0.47, 0.24, 0.62], food: [0.5, 0.52, 0.3, 0.5],
+  umbrella: [0.52, 0.62, 0.18, 0.25], taxi: [0.49, 0.62, 0.4, 0.25], flower: [0.51, 0.49, 0.25, 0.46], cafe: [0.37, 0.8, 0.17, 0.19], cyclist: [0.49, 0.57, 0.18, 0.37] };
 
 // Generator questions. `most` = the strongest effect, `least` = the weakest.
 const PATH_Q = {
