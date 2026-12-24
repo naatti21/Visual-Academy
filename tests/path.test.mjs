@@ -171,6 +171,20 @@ test('glossary: complete, definitions never name the term, and words are found i
   assert.deepEqual(parts.map(p => p.t ? p.t.id + ':' + p.s : p), ['Iso ', 'aperture:aukko', ' ja matala ', 'iso:ISO', '. Aukon koko.']);
 });
 
+test('nothing is asked before it is taught: words in questions, answers and term exercises come from this or earlier lessons', () => {
+  const missing = [];
+  for (const m of api.PATH_MODULES) for (const l of ['fi', 'en']) {
+    const taught = new Set(), words = t => plain(api.pathGloss(t[l], l)).filter(p => p.t).map(p => p.t.id);
+    for (const lesson of m.units.flatMap(u => u.lessons)) {
+      assert.ok(lesson.learn.length, lesson.id + ' teaches first');
+      for (const c of lesson.learn) [...words(c.title), ...words(c.text)].forEach(w => taught.add(w));
+      for (const q of lesson.quiz) for (const w of [q.q, ...q.opts].flatMap(words)) if (!taught.has(w)) missing.push(`${lesson.id} ${l}: ${w} in "${q.q[l]}"`);
+      for (const g of lesson.gens) for (const w of g.terms || []) if (!taught.has(w)) missing.push(`${lesson.id} ${l}: term ${w}`);
+    }
+  }
+  assert.deepEqual(missing, []);
+});
+
 test('review favours lessons with mistakes and only uses started lessons', () => {
   const s = api.pathValidState({ v: 2, level: { exposure: 2, histogram: 1 }, weak: { histogram: 6 } });
   const items = Array.from({ length: 30 }, (_, i) => api.pathBuildReview(s, 'core', api.vtRandom(i + 1))).flat();

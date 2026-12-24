@@ -209,4 +209,13 @@ test('glossary: list, a term with a draggable before/after picture, and underlin
   await expect(page.locator('#plTermTitle')).toHaveText('EV');
   await page.locator('#plTermClose').click();
   await expect(page.locator('#plLesson')).toBeVisible();
+  // Something missed? The teaching can be reopened during the exercises, with its pictures.
+  await expect(page.locator('#plRecall')).toBeHidden();
+  while (await page.locator('#plBody').getAttribute('data-kind') === 'learn') { await page.locator('#plCheck').click(); await expect(page.locator('#plBody')).not.toBeEmpty(); }
+  await page.locator('#plRecall').click();
+  await expect(page.locator('#plTermTitle')).toHaveText('Valotus');
+  await expect(page.locator('#plTerm .pl-wipe')).toHaveCount(2);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
+  await page.locator('#plTermClose').click();
+  await expect(page.locator('#plCheck')).toBeDisabled();
 });

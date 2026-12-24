@@ -285,3 +285,4 @@ body.pl-focus .app{padding-bottom:0}
 .pl-done .primary-btn,.pl-done .secondary-btn{min-height:50px;font-size:16px;width:100%}
 @media(max-width:360px){.pl-node{gap:9px;padding:9px}.pl-hero h2{font-size:22px}}
 @media(prefers-reduced-motion:reduce){.pl-evidence{animation:none}}
+.pl-recall{min-height:44px;border:1px solid #456176;border-radius:12px;background:var(--surface2);padding:6px 10px;font-size:13px;font-weight:750;white-space:nowrap}

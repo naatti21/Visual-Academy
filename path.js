@@ -1,5 +1,5 @@
 'use strict';
-// Visual Academy 0.7.0 — Learning path engine (Polku): modules → units → lessons with three levels.
+// Visual Academy 0.7.1 — Learning path engine (Polku): modules → units → lessons with three levels.
 // Content lives in path-content.js. Exercises are generated fresh every time from generators, so a lesson
 // never plays the same twice, and higher levels make the differences subtler and add options.
 // Pixel work runs on the six trainer photos with the Eye trainer engine (vtApply) plus a few effects below.
@@ -348,7 +348,8 @@ function pathGloss(text, lng) {
 }
 function pathQuizItem(rnd, item) {
   const order = pathShuffle(rnd, item.opts.map((_, i) => i));
-  return { k: 'quiz', q: item.q, opts: order.map(i => item.opts[i]), a: order.indexOf(0), why: item.why, demo: item.demo };
+  return { k: 'quiz', q: item.q, opts: order.map(i => item.opts[i]), a: order.indexOf(0), why: item.why, demo: item.demo,
+    ...(item.show ? { photo: item.show.photo, imgs: [{ params: item.show.params }] } : {}) };
 }
 function pathGenItem(rnd, lesson, lvl, spec) {
   return Object.assign(spec === 'quiz' ? pathQuizItem(rnd, pathPick(rnd, lesson.quiz)) : PATH_GEN[spec.g](rnd, lvl, spec), { lesson: lesson.id, lvl, spec });
@@ -406,7 +407,7 @@ const PATH_TEXT = {
     doneTitle: 'Lesson complete!', doneReview: 'Review complete!', doneXp: n => `+${n} XP`, doneAcc: n => `Accuracy ${n} %`, doneStreak: n => `🔥 Streak: ${n}`, doneBack: 'Continue',
     doneLevel: (n, m) => `Level ${n}/${m} reached`, allDone: 'Every lesson in this module has level 3. Try another module or keep reviewing!',
     progress: (a, b) => `${a}/${b} levels`,
-    heroNew: 'START HERE', heroNext: 'CONTINUE', heroPractise: 'KEEP IT FRESH', heroGo: 'Start lesson', reviewShort: '🔁 Review', glossary: '📖 Glossary', glossaryTitle: 'Glossary', glossaryLead: 'Tap a word. The same words are underlined in the lessons.', allTerms: 'All words', closeGloss: 'Close',
+    heroNew: 'START HERE', heroNext: 'CONTINUE', heroPractise: 'KEEP IT FRESH', heroGo: 'Start lesson', reviewShort: '🔁 Review', glossary: '📖 Glossary', glossaryTitle: 'Glossary', glossaryLead: 'Tap a word. The same words are underlined in the lessons.', allTerms: 'All words', closeGloss: 'Close', recall: 'Teaching',
     step: (a, b) => `${a}/${b}`, tapCompare: 'Tap the options to compare them in the same spot.', now: 'NOW', result: 'RESULT', holdNow: 'Hold the picture to see where you started.', start0: 'START', divider: 'Before and after divider',
     yourPick: 'YOUR ANSWER', rightPick: 'RIGHT', otherPick: 'COMPARE', lookHere: 'LOOK HERE', original: 'ORIGINAL', picked: (a, b) => `You chose ${a}, the right one is ${b}. `, clipped: (p, high) => `${p} % ${high ? 'burnt out' : 'blocked'}`,
     fixScore: s => `You removed ${s} % of the error. `, orderRight: 'The right order is shown above. ', undo: 'Tap a picture again to take it back.', remember: 'REMEMBER THIS', nextLesson: t => `Next: ${t}`, toPath: 'Back to the path',
@@ -424,7 +425,7 @@ const PATH_TEXT = {
     doneTitle: 'Oppitunti valmis!', doneReview: 'Kertaus valmis!', doneXp: n => `+${n} XP`, doneAcc: n => `Tarkkuus ${n} %`, doneStreak: n => `🔥 Putki: ${n}`, doneBack: 'Jatka',
     doneLevel: (n, m) => `Taso ${n}/${m} saavutettu`, allDone: 'Kaikki tämän moduulin oppitunnit ovat tasolla 3. Kokeile toista moduulia tai kertaa!',
     progress: (a, b) => `${a}/${b} tasoa`,
-    heroNew: 'ALOITA TÄSTÄ', heroNext: 'JATKA TÄSTÄ', heroPractise: 'PIDÄ TAITO YLLÄ', heroGo: 'Aloita oppitunti', reviewShort: '🔁 Kertaus', glossary: '📖 Sanasto', glossaryTitle: 'Sanasto', glossaryLead: 'Napauta sanaa. Samat sanat on alleviivattu oppitunneilla.', allTerms: 'Kaikki sanat', closeGloss: 'Sulje',
+    heroNew: 'ALOITA TÄSTÄ', heroNext: 'JATKA TÄSTÄ', heroPractise: 'PIDÄ TAITO YLLÄ', heroGo: 'Aloita oppitunti', reviewShort: '🔁 Kertaus', glossary: '📖 Sanasto', glossaryTitle: 'Sanasto', glossaryLead: 'Napauta sanaa. Samat sanat on alleviivattu oppitunneilla.', allTerms: 'Kaikki sanat', closeGloss: 'Sulje', recall: 'Opetus',
     step: (a, b) => `${a}/${b}`, tapCompare: 'Napauta vaihtoehtoja ja vertaa niitä samassa kohdassa.', now: 'NYT', result: 'TULOS', holdNow: 'Pidä kuvaa pohjassa, niin näet lähtötilanteen.', start0: 'ALKU', divider: 'Ennen ja jälkeen -jakoviiva',
     yourPick: 'VASTAUKSESI', rightPick: 'OIKEA', otherPick: 'VERTAA', lookHere: 'KATSO TÄSTÄ', original: 'ALKUPERÄINEN', picked: (a, b) => `Valitsit ${a}, oikea on ${b}. `, clipped: (p, high) => `${p} % ${high ? 'puhki' : 'tukossa'}`,
     fixScore: s => `Poistit virheestä ${s} %. `, orderRight: 'Oikea järjestys näkyy yllä. ', undo: 'Napauta kuvaa uudelleen, jos haluat perua.', remember: 'MUISTA TÄMÄ', nextLesson: t => `Seuraava: ${t}`, toPath: 'Takaisin polulle',
@@ -628,6 +629,30 @@ if (typeof document !== 'undefined' && document.getElementById('path')) (() => {
     const l = canvas('', true), r = canvas('', true); paint(l, pic, a, name); paint(r, pic, b, name);
     return wipe(l, r, capL, capR);
   }
+  // The teaching cards of the current exercise's lesson, for when something was missed.
+  async function openRecall() {
+    if (!run) return;
+    const lesson = PATH_LESSONS.find(l => l.id === run.items[run.queue[0]].lesson), T = P(), dlg = $p('plTerm'), body = $p('plTermBody');
+    $p('plTermTitle').textContent = tx(lesson.title);
+    $p('plTermClose').setAttribute('aria-label', T.closeGloss); $p('plTermAll').hidden = true;
+    body.replaceChildren(); body.dataset.term = 'lesson-' + lesson.id;
+    if (!dlg.open) dlg.showModal();
+    dlg.scrollTop = 0;
+    for (const card of lesson.learn) {
+      const h = document.createElement('p'), p = document.createElement('p'), slot = document.createElement('div');
+      h.className = 'pl-term-short'; h.textContent = tx(card.title); p.className = 'pl-term-text'; rich(p, tx(card.text));
+      body.append(h, p, slot);
+      if (card.wheel) { slot.appendChild(drawWheel()); continue; }
+      const tone = PATH_TONE.includes(card.ctl) && !card.start && VT_TOOLS[card.ctl].range[1], demo = card.demo || (card.start ? { photo: card.photo, a: { [card.ctl]: card.start }, b: {} } : null) || (tone ? { photo: card.photo, a: { [card.ctl]: -tone }, b: { [card.ctl]: tone } } : null);
+      const name = demo ? demo.photo : card.photo;
+      if (!name) continue;
+      photo(name).then(pic => {
+        if (!slot.isConnected) return;
+        if (demo) { slot.appendChild(card.demo || card.start ? wipeOf(pic, name, demo.a, demo.b, T.before, T.after) : wipeOf(pic, name, demo.a, demo.b, fmt(card.ctl, -tone), fmt(card.ctl, tone))); return; }
+        const c = canvas('pl-img', true); paint(c, pic, {}, name); if (card.grid) drawGrid(c); slot.appendChild(c);
+      }).catch(() => {});
+    }
+  }
   async function openTerm(term) {
     const T = P(), dlg = $p('plTerm'), body = $p('plTermBody');
     $p('plTermTitle').textContent = term ? tx(term.term) : T.glossaryTitle;
@@ -748,10 +773,12 @@ if (typeof document !== 'undefined' && document.getElementById('path')) (() => {
       const p = document.createElement('p'); p.className = 'pl-text'; rich(p, tx(ex.text));
       body.append(question(tx(ex.title)), p);
       if (ex.wheel) { body.appendChild(drawWheel()); return; }
+      if (ex.demo) { body.appendChild(wipeOf(pic, ex.demo.photo, ex.demo.a, ex.demo.b, P().before, P().after)); return; }
       if (!ex.photo) return;
       const c = canvas('', true); body.appendChild(c);
+      if (!ex.grid && !ex.ctl) { paint(c, pic, {}, ex.photo); return; }
       if (ex.grid) { paint(c, pic, {}, ex.photo); drawGrid(c); return; }
-      const start = ex.ctl === 'aperture' ? 6 : 0;
+      const start = ex.start || (ex.ctl === 'aperture' ? 6 : 0);
       let hist = null, s = null;
       const draw = (v, out) => {
         if (ex.ctl === 'angle') { drawRotated(c, pic.img, v); out.textContent = P().angle(v); return; }
@@ -922,6 +949,8 @@ if (typeof document !== 'undefined' && document.getElementById('path')) (() => {
     const pct = Math.round(run.passed / run.total * 100);
     $p('plBar').style.width = `${pct}%`;
     $p('plBar').parentElement.setAttribute('aria-valuenow', String(pct));
+    $p('plRecall').hidden = ex.k === 'learn';
+    $p('plRecall').textContent = '💡 ' + T.recall;
     $p('plStep').textContent = T.step(Math.min(run.total, run.passed + 1), run.total);
     $p('plFeedback').hidden = true; $p('plFeedback').className = 'pl-feedback';
     $p('plCheck').textContent = ex.k === 'learn' ? T.learnNext : T.check;
@@ -933,10 +962,11 @@ if (typeof document !== 'undefined' && document.getElementById('path')) (() => {
     body.vaExercise = ex; // read by the end-to-end tests
     window.scrollTo(0, 0);
     const token = run, slot = run.queue[0];
+    const src = ex.photo || (ex.k === 'learn' && ex.demo && ex.demo.photo);
     let pic = null;
-    try { pic = ex.photo ? await photo(ex.photo) : null; } catch (e) { pic = null; }
+    try { pic = src ? await photo(src) : null; } catch (e) { pic = null; }
     if (run !== token || run.queue[0] !== slot || run.checked || body.childElementCount) return;
-    if (ex.photo && !pic) { body.appendChild(question('…')); return; }
+    if (src && !pic) { body.appendChild(question('…')); return; }
     const grid = document.createElement('div'); grid.className = 'pl-grid';
     DRAW[ex.k](ex, pic, body, grid);
   }
@@ -1031,11 +1061,11 @@ if (typeof document !== 'undefined' && document.getElementById('path')) (() => {
     $p('plCheck').disabled = false;
     $p('plCheck').focus({ preventScroll: true });
     // Pictures behind the explanation. A text question may bring its own before/after pair.
-    const token = run, slot = run.queue[0], src = ex.photo || (ex.demo && ex.demo.photo);
+    const token = run, slot = run.queue[0], src = ex.demo ? ex.demo.photo : ex.photo;
     if (!src) return;
     let pic = null; try { pic = await photo(src); } catch (e) { return; }
     if (run !== token || !run.checked || run.queue[0] !== slot) return;
-    const el = ex.photo ? evidence(ex, pic, answer, ok) : wipeOf(pic, src, ex.demo.a, ex.demo.b, T.before, T.after);
+    const el = !ex.demo ? evidence(ex, pic, answer, ok) : wipeOf(pic, src, ex.demo.a, ex.demo.b, T.before, T.after);
     if (!el) return;
     el.classList.add('pl-evidence');
     if (ex.k === 'match') body.querySelector('.pl-pair').replaceWith(el);
@@ -1105,6 +1135,7 @@ if (typeof document !== 'undefined' && document.getElementById('path')) (() => {
   $p('plDoneBack').addEventListener('click', goHome);
   $p('plDoneNext').addEventListener('click', () => startLesson($p('plDoneNext').dataset.next));
   $p('plGlossary').addEventListener('click', () => openTerm(null));
+  $p('plRecall').addEventListener('click', openRecall);
   $p('plTermClose').addEventListener('click', () => $p('plTerm').close());
   $p('plTermAll').addEventListener('click', () => openTerm(null));
   $p('plTerm').addEventListener('click', e => { if (e.target === $p('plTerm')) $p('plTerm').close(); });
