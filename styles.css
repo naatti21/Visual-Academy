@@ -249,7 +249,7 @@
 body.pl-focus .topbar,body.pl-focus .mode-tabs,body.pl-focus .photo-credits,body.pl-focus .site-footer{display:none}
 body.pl-focus .app{padding-bottom:0}
 .pl-lesson:not([hidden]){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding:0}
-.pl-lesson-top{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
+.pl-lesson-top{position:sticky;top:0;z-index:5;background:var(--bg);padding:max(8px,env(safe-area-inset-top)) 0 8px}
 .pl-close{min-width:44px;min-height:44px}.pl-step{color:var(--muted);font-size:13px;font-weight:750;font-variant-numeric:tabular-nums;min-width:28px;text-align:right}
 .pl-body{flex:1;min-height:0;padding-bottom:12px;grid-template-columns:minmax(0,1fr)}
 .pl-foot{position:sticky;bottom:0;z-index:5;background:var(--bg);margin-top:0;padding:10px 0 max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}

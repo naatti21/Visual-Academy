@@ -29,7 +29,8 @@ Mobile-first, program-independent PWA for learning photo editing by doing: short
 - A wrong answer returns as a new exercise of the same spec (`pathRetry`). Lessons run recognise → reason → do (`PATH_STAGE`) and avoid repeating a photo.
 - `PATH_TERMS`: 23 glossary words; `re` finds inflected Finnish forms, `pathGloss` splits text, `rich()` makes them tappable. `short` must never name the term (tested), because it is also the quiz question.
 - Big pictures are 480 px wide, options 320 px. `pathBoxBlur` uses a running sum, so radius no longer costs time.
-- `studio.spec.mjs` "picker opens from the keyboard" fails in the Claude cloud container on `main` too (no filechooser event); check it in CI.
+- `studio.spec.mjs` "picker opens from the keyboard" fails now and then in the Claude cloud container, on `main` too (no filechooser event).
+- The hero photo is `loading="lazy"` so that it is not fetched while another tab is open.
 
 ## Done in 0.6.1: photo pack 2 in the path, Eye trainer practice
 

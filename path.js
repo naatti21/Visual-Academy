@@ -523,7 +523,7 @@ if (typeof document !== 'undefined' && document.getElementById('path')) (() => {
     const T = P(), next = pathNextLesson(state, mod.id), list = pathModuleLessons(mod.id);
     const lesson = list.find(l => l.id === next) || list.find(l => state.level[l.id] < PATH_LEVELS) || list[0], lv = state.level[lesson.id] || 0;
     const hero = $p('plHero'), withPhoto = lesson.learn.find(c => c.photo);
-    hero.innerHTML = '<img alt=""><div class="pl-hero-text"><span class="kicker"></span><h2></h2><p></p><button type="button" class="primary-btn"></button></div>';
+    hero.innerHTML = '<img alt="" loading="lazy"><div class="pl-hero-text"><span class="kicker"></span><h2></h2><p></p><button type="button" class="primary-btn"></button></div>';
     hero.querySelector('img').src = `./assets/trainer/${withPhoto ? withPhoto.photo : 'tulips'}.webp`;
     hero.querySelector('.kicker').textContent = (!list.some(l => state.level[l.id]) ? T.heroNew : next ? T.heroNext : T.heroPractise) + (lv ? ' · ' + T.levelOf(Math.min(PATH_LEVELS, lv + 1), PATH_LEVELS).toUpperCase() : '');
     hero.querySelector('h2').textContent = tx(lesson.title);
@@ -662,7 +662,8 @@ if (typeof document !== 'undefined' && document.getElementById('path')) (() => {
   function startRun(items, info) {
     run = Object.assign({ items, queue: items.map((_, i) => i), total: items.length, passed: 0, mistakes: 0, missed: new Set(), answer: null, checked: false }, info);
     for (const ex of items) if (ex.photo) photo(ex.photo).catch(() => {});
-    if (!(history.state && history.state.plLesson)) history.pushState({ plLesson: true }, ''); // the phone's back button closes the lesson
+    // The phone's back button closes the lesson. Embedded viewers may refuse history changes; ✕ works without them.
+    try { if (!(history.state && history.state.plLesson)) history.pushState({ plLesson: true }, ''); } catch (e) { /* no back button support */ }
     show('lesson');
     renderExercise();
   }
@@ -685,8 +686,9 @@ if (typeof document !== 'undefined' && document.getElementById('path')) (() => {
     if (view === 'home') renderHome();
   }
   function goHome() {
-    if (history.state && history.state.plLesson) { history.back(); return; } // popstate shows the path
-    run = null; show('home');
+    run = null;
+    show('home');
+    if (history.state && history.state.plLesson) history.back(); // drop the lesson's history entry
   }
   function setAnswer(v) { run.answer = v; $p('plCheck').disabled = v === null; }
   function optionButton(label, content, i, onSelect) {
