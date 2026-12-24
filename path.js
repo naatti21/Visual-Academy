@@ -14,13 +14,13 @@ const PATH_LESSONS = PATH_MODULES.flatMap(m => m.units.flatMap(u => u.lessons.ma
 const PATH_TONE = ['exposure', 'contrast', 'temp', 'saturation'];
 // Where each control is practised. Aperture needs a photo with a clear subject.
 const PATH_PHOTOS = {
-  exposure: ['snow', 'interior', 'lake', 'portrait', 'food', 'city', 'backlit', 'beach', 'harbour', 'market', 'taxi'],
-  contrast: ['lake', 'city', 'portrait', 'snow', 'interior', 'beach', 'harbour', 'backlit', 'waterfall'],
-  temp: ['snow', 'interior', 'food', 'portrait', 'kitchen', 'beach', 'cafe', 'harbour'],
-  saturation: ['food', 'portrait', 'city', 'lake', 'interior', 'tulips', 'market', 'flower', 'taxi'],
-  aperture: ['portrait', 'food', 'flower', 'cafe', 'umbrella', 'taxi'],
-  shutter: ['city', 'lake', 'snow', 'interior', 'waterfall', 'cyclist', 'harbour', 'beach'],
-  iso: ['interior', 'city', 'lake', 'portrait', 'kitchen', 'cafe', 'market'],
+  exposure: ['snow', 'interior', 'lake', 'portrait', 'food', 'city', 'backlit', 'beach', 'harbour', 'market', 'taxi', 'cup', 'dog', 'flowerbed'],
+  contrast: ['lake', 'city', 'portrait', 'snow', 'interior', 'beach', 'harbour', 'backlit', 'waterfall', 'cup', 'mountain'],
+  temp: ['snow', 'interior', 'food', 'portrait', 'kitchen', 'beach', 'cafe', 'harbour', 'mountain', 'dog'],
+  saturation: ['food', 'portrait', 'city', 'lake', 'interior', 'tulips', 'market', 'flower', 'taxi', 'flowerbed', 'dog', 'mountain'],
+  aperture: ['portrait', 'food', 'flower', 'cafe', 'umbrella', 'taxi', 'cup', 'dog'],
+  shutter: ['city', 'lake', 'snow', 'interior', 'waterfall', 'cyclist', 'harbour', 'beach', 'street', 'flowerbed'],
+  iso: ['interior', 'city', 'lake', 'portrait', 'kitchen', 'cafe', 'market', 'street', 'cup'],
 };
 // How far apart options are at levels 1–3 (tone tools).
 const PATH_STEP = { exposure: [1.2, 0.6, 0.35], contrast: [40, 22, 13], temp: [40, 22, 13], saturation: [60, 32, 20] };
@@ -246,9 +246,9 @@ const PATH_GEN = {
     const n = lvl + 1, a = Math.floor(rnd() * n), sev = lvl - 1;
     const spec = {
       clipHigh: { photos: ['snow', 'interior', 'lake', 'beach', 'umbrella'], bad: () => ({ exposure: [1.6, 1.25, 0.95][sev] }), ok: () => ({ exposure: pathRound('exposure', rnd() * 0.5 - 0.35) }) },
-      clipLow: { photos: ['city', 'interior', 'portrait', 'waterfall', 'cafe'], bad: () => ({ exposure: -[1.9, 1.5, 1.2][sev] }), ok: () => ({ exposure: pathRound('exposure', rnd() * 0.5 - 0.15) }) },
-      oversat: { photos: ['portrait', 'food', 'city', 'tulips', 'market', 'taxi'], bad: () => ({ saturation: [80, 65, 52][sev] }), ok: () => ({ saturation: Math.round(rnd() * 30 - 20) }) },
-      cast: { photos: ['snow', 'interior', 'food', 'beach', 'harbour', 'kitchen'], bad: () => ({ temp: (rnd() < 0.5 ? -1 : 1) * [55, 42, 32][sev] }), ok: () => ({ temp: Math.round(rnd() * 12 - 6) }) },
+      clipLow: { photos: ['city', 'interior', 'portrait', 'waterfall', 'cafe', 'cup'], bad: () => ({ exposure: -[1.9, 1.5, 1.2][sev] }), ok: () => ({ exposure: pathRound('exposure', rnd() * 0.5 - 0.15) }) },
+      oversat: { photos: ['portrait', 'food', 'city', 'tulips', 'market', 'taxi', 'flowerbed', 'dog'], bad: () => ({ saturation: [80, 65, 52][sev] }), ok: () => ({ saturation: Math.round(rnd() * 30 - 20) }) },
+      cast: { photos: ['snow', 'interior', 'food', 'beach', 'harbour', 'kitchen', 'mountain', 'dog'], bad: () => ({ temp: (rnd() < 0.5 ? -1 : 1) * [55, 42, 32][sev] }), ok: () => ({ temp: Math.round(rnd() * 12 - 6) }) },
     }[s.flaw];
     const opts = [], seen = new Set();
     while (opts.length < n) { const o = opts.length === a ? spec.bad() : spec.ok(), key = JSON.stringify(o); if (!seen.has(key)) { seen.add(key); opts.push(o); } }

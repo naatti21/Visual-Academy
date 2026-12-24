@@ -145,12 +145,12 @@ test('path: lesson language follows the menu and the photos work offline', async
   expect(lit).toBeGreaterThan(0);
 });
 
-test('path: photo credits are listed in the app for every photo pack 2 picture', async ({ page }) => {
+test('path: photo credits are listed in the app for every third-party picture', async ({ page }) => {
   await page.goto('/?lang=fi');
   const credits = page.locator('.photo-credits');
   await expect(credits.locator('summary')).toHaveText('Kuvien tekijät');
   await credits.locator('summary').click();
-  await expect(credits.locator('li')).toHaveCount(12);
+  await expect(credits.locator('li')).toHaveCount(17);
   await expect(credits).toContainText('CC BY-SA 4.0');
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
 });

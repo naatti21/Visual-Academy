@@ -28,11 +28,14 @@ const PATH_PHOTO_COLOURS = {
   food: ['red', 'green'], city: ['blue', 'orange'], portrait: ['green'], interior: ['orange', 'green'], lake: ['orange'],
   // Photo pack 2 (#26), colours measured by Codex in docs/photo-pack-2.md.
   umbrella: ['red'], taxi: ['yellow'], tulips: ['red', 'yellow', 'purple', 'green'], market: ['red', 'orange', 'yellow', 'green', 'blue'],
+  // Exposure and colour pack (#31).
+  flowerbed: ['red', 'green'], dog: ['green'], mountain: ['blue'],
   cafe: ['blue', 'orange'], kitchen: ['orange'], beach: ['blue'], harbour: ['blue', 'orange'],
 };
 // Photos with a clear subject get a sharp ellipse for aperture (depth of field); others blur evenly.
 const PATH_SUBJECT = { portrait: [0.5, 0.47, 0.24, 0.62], food: [0.5, 0.52, 0.3, 0.5],
-  umbrella: [0.52, 0.62, 0.18, 0.25], taxi: [0.49, 0.62, 0.4, 0.25], flower: [0.51, 0.49, 0.25, 0.46], cafe: [0.37, 0.8, 0.17, 0.19], cyclist: [0.49, 0.57, 0.18, 0.37] };
+  umbrella: [0.52, 0.62, 0.18, 0.25], taxi: [0.49, 0.62, 0.4, 0.25], flower: [0.51, 0.49, 0.25, 0.46], cafe: [0.37, 0.8, 0.17, 0.19], cyclist: [0.49, 0.57, 0.18, 0.37],
+  cup: [0.59, 0.6, 0.17, 0.2], dog: [0.18, 0.56, 0.28, 0.62] };
 
 // Generator questions. `most` = the strongest effect, `least` = the weakest.
 const PATH_Q = {
@@ -504,6 +507,9 @@ const PATH_MODULES = [
 
 // Crops used by the crop generator: [x, y, w, h] as fractions of the photo; options in one set share an aspect.
 const PATH_CROPS = [
+  { photo: 'dog', q: T2('Kummassa rajauksessa koiralla on tilaa katseen suuntaan?', 'In which crop does the dog have room to look into?'),
+    opts: [[0.14, 0.02, 0.46, 0.7], [0, 0.02, 0.46, 0.7]], a: 0,
+    why: T2('Koira katsoo oikealle. Kun sen edessä on tilaa, katse ei törmää kuvan reunaan.', 'The dog looks to the right. With room in front of it, the gaze does not hit the edge of the picture.') },
   { photo: 'lake', q: T2('Kummassa rajauksessa horisontti on kolmanneksen kohdalla?', 'In which crop is the horizon on a third?'),
     opts: [[0, 0.12, 1, 0.72], [0, 0, 1, 0.72]], a: 1,
     why: T2('Oikeassa vastauksessa horisontti on alemman kolmanneksen viivalla ja taivas saa tilaa. Toinen halkaisee kuvan keskeltä.', 'In the right one the horizon sits on the lower third and the sky gets room. The other cuts the picture in half.') },

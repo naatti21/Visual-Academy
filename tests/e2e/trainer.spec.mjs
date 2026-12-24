@@ -97,7 +97,7 @@ test('photos and tool icons work offline, including a round restored on a narrow
     const requests = await (await caches.open(cache)).keys();
     return requests.map(r => r.url).filter(url => url.includes('/assets/trainer/'));
   });
-  expect(assets.filter(url => url.endsWith('.webp'))).toHaveLength(18);
+  expect(assets.filter(url => url.endsWith('.webp'))).toHaveLength(23);
   expect(assets.filter(url => url.endsWith('.svg'))).toHaveLength(4);
   await context.setOffline(true);
   await page.reload();

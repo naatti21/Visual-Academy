@@ -23,6 +23,7 @@ Mobile-first, program-independent PWA for learning photo editing by doing: short
 
 - Teemu 2026-12-24 on a flat-photo question: "Opetettiinko tämä jossain. Minulta meni ohi?" It was only half a sentence, and two of the options were taught later. Nearly every lesson now has two learn cards, and quiz questions about a look show the picture (`show`).
 - `tests/path.test.mjs` "nothing is asked before it is taught" fails if a glossary word in a question, an answer or a term exercise is missing from the learn cards so far in that module. It only sees glossary words: check other facts by hand.
+- Five CC0 photos from Codex PR #31 (flowerbed, street, cup, dog, mountain), its `*-ennen` versions cropped to 960×540. The 30 ready-made edits are not used: the engine makes edits live. #31 is not the pack of issue #30.
 - "Opetus" button in a lesson (`openRecall`) reopens the learn cards during the exercises.
 
 ## Done in 0.7.0 (merged 2026-12-24, PR #29): readable path, picture feedback, new exercise kinds

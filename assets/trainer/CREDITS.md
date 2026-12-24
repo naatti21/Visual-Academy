@@ -24,3 +24,16 @@ kirjoitettua vektorigrafiikkaa.
 
 12 uutta kolmansien osapuolten valokuvaa on lisensoitu ja rajattu opetusmateriaaliin.
 [Täydet tekijä-, lähde-, lisenssi- ja muutostiedot](../../docs/photo-pack-2.md).
+
+## Valotus- ja väripaketti (PR #31)
+
+Viisi CC0 1.0 -valokuvaa Wikimedia Commonsista. Codexin perusversiot (`*-ennen`) on rajattu kokoon 960×540.
+Paketin valmiit säätöversiot eivät ole sovelluksessa, koska sovellus laskee säädöt itse.
+
+| Tiedosto | Kuvaaja | Lähde |
+|---|---|---|
+| flowerbed.webp | Miansari66 | https://commons.wikimedia.org/wiki/File:Flower_Bed.JPG |
+| street.webp | Eduardo Arcos | https://commons.wikimedia.org/wiki/File:Quaint_City_Streets_(Unsplash).jpg |
+| cup.webp | Matt Hoffman | https://commons.wikimedia.org/wiki/File:Urban_Silence_(Unsplash).jpg |
+| dog.webp | Razvan Antonescu | https://commons.wikimedia.org/wiki/File:Blonde_dog_in_grass_(Unsplash).jpg |
+| mountain.webp | Andy Fitzsimon | https://commons.wikimedia.org/wiki/File:Sunny_Canadian_mountain_ridge_(Unsplash).jpg |
