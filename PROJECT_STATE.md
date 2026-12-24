@@ -1,6 +1,6 @@
 # PROJECT_STATE: Visual Academy / KuvaAkatemia
 
-Updated: 2026-12-22 · Version on `main`: 0.6.0 (0.6.1 in review) · Rules: `AGENTS.md` · Product spec: `APP-SPEC.md`
+Updated: 2026-12-24 · Version on `main`: 0.6.1 (0.7.0 in review) · Rules: `AGENTS.md` · Product spec: `APP-SPEC.md`
 
 ## What it is
 
@@ -8,7 +8,7 @@ Mobile-first, program-independent PWA for learning photo editing by doing: short
 
 ## Architecture and files
 
-- Plain HTML/CSS/JS, no framework: `index.html`, `app.js` (lessons, Module 01 "Light", i18n strings), `trainer.js` (Silmätreeni game), `path.js` (learning path / Polku, home screen), `studio.js` (My photo / Oma kuva), `lessons/00a.html` (Module 00 composition lesson), `styles.css`, `sw.js`, `manifest.webmanifest`. Asset version query `?v=0.3.1` in `sw.js` CORE.
+- Plain HTML/CSS/JS, no framework: `index.html`, `app.js` (lessons, Module 01 "Light", i18n strings), `trainer.js` (Silmätreeni game), `path.js` (learning path / Polku, home screen), `studio.js` (My photo / Oma kuva), `lessons/00a.html` (Module 00 composition lesson), `styles.css`, `sw.js`, `manifest.webmanifest`. Bump the `?v=` query in `index.html` and `sw.js` CORE plus the cache name together.
 - Pages: Quality gate → `.github/workflows/pages.yml`, which copies an explicit file list. A new runtime file must be added there AND in `tests/deploy-gate.test.mjs` AND `sw.js` CORE.
 - Storage is local only: lesson progress, and Silmätreeni under its own key `visual-academy-trainer-01`. Manual JSON backup export/import; no account.
 - Tests: `npm install --no-audit --no-fund` (no lockfile), `npm test` (node --test + Playwright `tests/e2e/`). In the cloud container use an untracked root wrapper config with `launchOptions.executablePath` = `/opt/pw-browsers/chromium`.
@@ -19,7 +19,20 @@ Mobile-first, program-independent PWA for learning photo editing by doing: short
 - Silmätreeni (v0.3.0, PR #10): split-view "match the edit" game for exposure, contrast, temperature and saturation; 7 levels, unlock at 7/15★, XP, streak, hint button capping at 2★, snapped targets and gentle scoring.
 - Module 00A composition lesson (v0.3.1, PR #12): card above Module 01. Fixed a service-worker bug that cached every navigation as `index.html`.
 
-## In review (0.6.1): photo pack 2 in the path, Eye trainer practice
+## In review (0.7.0): readable path, picture feedback, new exercise kinds
+
+- Teemu 2026-12-24: wants better UI/UX and more variation for learning and understanding; more picture material is welcome (photo pack 3 = Codex issue, not done: Commons and Openverse rate-limited the cloud container).
+- Path: hero card with the next lesson, list rows with a one-line `goal`, compact module tabs (`short`), glossary button. A lesson fills the screen (`body.pl-focus` hides header, tabs, footer); the phone's back button closes it through `history.pushState`/`popstate`. The language menu is therefore only on the path.
+- Exercise kinds added: `compare` (draggable before/after, tool + direction), `predict` (what if; pictures or `as: 'hist'`; the change plays after the answer), `order` (tap 3–4 pictures into order), `fix` (repair without a target; symptom named on level 1, two sliders on level 2, two faults on level 3), and `term` (glossary quiz). Drawing lives in the `DRAW` table in `path.js`, one function per kind.
+- After an answer: `evidence()` shows why in pictures (histograms, clipped areas marked, average colour, enlarged detail, or what the wrong answer would have done). Quiz items may carry `demo: pathDemo(photo, a, b)`.
+- Match and fix are scored by the share of the starting error removed (`pathFixed`). The old similarity score passed small contrast edits untouched.
+- A wrong answer returns as a new exercise of the same spec (`pathRetry`). Lessons run recognise → reason → do (`PATH_STAGE`) and avoid repeating a photo.
+- `PATH_TERMS`: 23 glossary words; `re` finds inflected Finnish forms, `pathGloss` splits text, `rich()` makes them tappable. `short` must never name the term (tested), because it is also the quiz question.
+- Big pictures are 480 px wide, options 320 px. `pathBoxBlur` uses a running sum, so radius no longer costs time.
+- `studio.spec.mjs` "picker opens from the keyboard" fails now and then in the Claude cloud container, on `main` too (no filechooser event).
+- The hero photo is `loading="lazy"` so that it is not fetched while another tab is open.
+
+## Done in 0.6.1: photo pack 2 in the path, Eye trainer practice
 
 - Codex photo pack 2 (#26, issue #25): 12 real CC0/Pexels/CC BY/CC BY-SA photos in `assets/trainer/`, metadata in `docs/photo-pack-2.md`. Wired into `PATH_PHOTOS`, flaw/level generators, `PATH_PHOTO_COLOURS` and `PATH_SUBJECT`; all 18 photos in SW CORE (offline). CC BY/BY-SA attribution is shown in-app (`.photo-credits` in the footer); keep it when adding photos.
 - Eye trainer "Fix it yourself" (`vtPractice`) after locking in (Teemu: frustrating to see something was off but not what). Gemini pilot accepts one exact Claude trigger (app 1236702) but only reviews small PRs (≤8 allowed files, ≤16 KB).
@@ -44,8 +57,6 @@ Mobile-first, program-independent PWA for learning photo editing by doing: short
 - Teemu 2026-12-22: wants the app ready for him to actually use and learn with; 3D building is a separate interest, not part of this app.
 
 ## Open work
-
-- Kuvapaketti 2 (#25): 12 lisensoitua 960×540 WebP-opetuskuvaa ja [kohde-/väri- ja lähdemetadata](docs/photo-pack-2.md) valmiina erilliselle katselmoinnille. Kuvia ei vielä käytetä koodissa: Claude kytkee ne polun generaattoriin ja lisää vasta silloin Pages-, SW- ja testilistat sekä attribuutiot sovellukseen.
 
 - PR #5 (00B image comparison, October) and #7 (old docs refresh, superseded by this file) are stale.
 - Real phone testing by Teemu is still the main gate.

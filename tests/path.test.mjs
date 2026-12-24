@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const ctx = vm.createContext({ Math, Number, Object, Array, Float32Array, Uint8ClampedArray, Uint32Array, JSON, Date, String, Set });
 const src = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 vm.runInContext(src('trainer.js') + '\n' + src('path-content.js') + '\n' + src('path.js') + `
-;globalThis.api={PATH_MODULES,PATH_LESSONS,PATH_TEXT,PATH_CTL,PATH_COLOURS,PATH_PHOTO_COLOURS,PATH_CROPS,PATH_GRADED,PATH_LEVELS,
+;globalThis.api={PATH_MODULES,PATH_LESSONS,PATH_TEXT,PATH_CTL,PATH_COLOURS,PATH_PHOTO_COLOURS,PATH_CROPS,PATH_TERMS,pathFixed,pathGloss,pathRetry,pathBoxBlur,PATH_GRADED,PATH_LEVELS,
 pathToday,pathDayGap,pathStreakAfter,pathStreakShown,pathValidState,pathNextLesson,pathLessonStatus,pathLessonXp,pathCoverScale,
 pathCheck,pathAdvance,pathBuildLesson,pathBuildReview,pathApply,pathHue,pathFx,vtRandom,VT_TOOLS};`, ctx);
 const api = ctx.api;
@@ -87,10 +87,23 @@ test('every lesson builds valid, varied exercises at every level', () => {
         if (ex.photo) assert.ok(existsSync(new URL(`../assets/trainer/${ex.photo}.webp`, import.meta.url)), where);
         if (ex.k === 'learn') { both(ex.title, where); both(ex.text, where); continue; }
         both(ex.why, where);
-        seen.add(JSON.stringify([ex.photo, ex.opts, ex.imgs, ex.show, ex.target, ex.angle, ex.a]));
+        seen.add(JSON.stringify([ex.photo, ex.opts, ex.imgs, ex.show, ex.target, ex.angle, ex.a, ex.after, ex.flaw, ex.order]));
         if (ex.k === 'match') { assert.ok(Number.isFinite(ex.target) && ex.target !== 0, where); continue; }
         if (ex.k === 'level') { assert.ok(Math.abs(ex.angle) >= 1 && ex.tol > 0, where); continue; }
-        if (typeof ex.q !== 'function') both(ex.q, where);
+        both(ex.q, where);
+        if (ex.k === 'order') {
+          const fx = ex.order.map(i => api.pathFx(ex.ctl, ex.vals[i]));
+          assert.ok(fx.length >= 3 && fx.every((v, i) => !i || v > fx[i - 1]), where + ' strictly rising');
+          continue;
+        }
+        if (ex.k === 'fix') {
+          assert.ok(ex.tools.length >= 1 && ex.pass >= 60 && Object.keys(ex.flaw).every(t => ex.tools.includes(t)), where);
+          for (const [t, v] of Object.entries(ex.flaw)) assert.ok(v !== 0 && -v >= api.VT_TOOLS[t].min && -v <= api.VT_TOOLS[t].max, where + ' reachable');
+          continue;
+        }
+        assert.equal(new Set(ex.opts.map(o => JSON.stringify(o))).size, ex.opts.length, where + ' options differ');
+        if (ex.alts) assert.equal(ex.alts.length, ex.opts.length, where);
+        if (ex.demo) assert.ok(existsSync(new URL(`../assets/trainer/${ex.demo.photo}.webp`, import.meta.url)), where);
         assert.ok(Number.isInteger(ex.a) && ex.a >= 0 && ex.a < ex.opts.length, where);
         assert.ok(ex.opts.length >= 2, where);
         if (ex.k === 'quiz') ex.opts.forEach(o => assert.ok(o.tool || (o.fi && o.en), where));
@@ -105,7 +118,7 @@ test('every lesson builds valid, varied exercises at every level', () => {
     }
     assert.ok(seen.size >= 5, `${lesson.id} varies between plays (${seen.size})`);
   }
-  for (const k of ['learn', 'pick', 'hist', 'quiz', 'match', 'level', 'crop']) assert.ok(kinds.has(k), k);
+  for (const k of ['learn', 'pick', 'hist', 'quiz', 'match', 'level', 'crop', 'compare', 'predict', 'order', 'fix']) assert.ok(kinds.has(k), k);
 });
 
 test('higher levels are harder: options get closer and more numerous', () => {
@@ -121,6 +134,41 @@ test('higher levels are harder: options get closer and more numerous', () => {
   const [g1, n1] = spread(1), [g3, n3] = spread(3);
   assert.ok(g3 < g1 / 2, `${g3} < ${g1}/2`);
   assert.ok(n3 > n1);
+});
+
+test('repairs and matches are judged by the error removed, so doing nothing never passes', () => {
+  assert.equal(api.pathFixed(10, 10), 0);
+  assert.equal(api.pathFixed(0, 10), 100);
+  assert.equal(api.pathFixed(20, 10), 0);
+  assert.equal(api.pathFixed(2, 10), 80);
+  assert.equal(api.pathCheck({ k: 'fix', pass: 70 }, 69), false);
+  assert.equal(api.pathCheck({ k: 'fix', pass: 70 }, 70), true);
+  assert.equal(api.pathCheck({ k: 'order', order: [2, 0, 1] }, [2, 0, 1]), true);
+  assert.equal(api.pathCheck({ k: 'order', order: [2, 0, 1] }, [0, 2, 1]), false);
+});
+
+test('a failed exercise comes back as a new one of the same kind', () => {
+  const rnd = api.vtRandom(5);
+  for (const lesson of api.PATH_LESSONS) for (const ex of api.pathBuildLesson(lesson, 2, rnd)) {
+    const again = api.pathRetry(rnd, ex);
+    assert.equal(again.k, ex.k, lesson.id); assert.equal(again.lesson, ex.lesson); assert.equal(again.lvl, ex.lvl);
+  }
+});
+
+test('glossary: complete, definitions never name the term, and words are found in running text', () => {
+  const ids = new Set(api.PATH_TERMS.map(t => t.id));
+  assert.equal(ids.size, api.PATH_TERMS.length);
+  for (const t of api.PATH_TERMS) {
+    both(t.term, t.id); both(t.short, t.id); both(t.text, t.id);
+    for (const l of ['fi', 'en']) {
+      assert.ok(plain(api.pathGloss(t.term[l], l)).some(p => p.t && p.t.id === t.id), `${t.id} ${l} finds itself`);
+      assert.ok(!plain(api.pathGloss(t.short[l], l)).some(p => p.t && p.t.id === t.id), `${t.id} ${l} definition gives it away`);
+    }
+    if (t.demo) assert.ok(existsSync(new URL(`../assets/trainer/${t.demo.photo}.webp`, import.meta.url)), t.id);
+  }
+  for (const l of api.PATH_LESSONS) for (const g of l.gens) (g.terms || []).forEach(id => assert.ok(ids.has(id), id));
+  const parts = plain(api.pathGloss('Iso aukko ja matala ISO. Aukon koko.', 'fi'));
+  assert.deepEqual(parts.map(p => p.t ? p.t.id + ':' + p.s : p), ['Iso ', 'aperture:aukko', ' ja matala ', 'iso:ISO', '. Aukon koko.']);
 });
 
 test('review favours lessons with mistakes and only uses started lessons', () => {
@@ -168,6 +216,7 @@ test('modules and texts are complete in both languages', () => {
     both(m.title, m.id); both(m.tag, m.id);
     for (const u of m.units) { both(u.title, u.id); (u.extras || []).forEach(e => both(e.title, u.id)); }
   }
+  for (const l of api.PATH_LESSONS) { both(l.goal, l.id); both(l.tip, l.id); }
   for (const l of api.PATH_LESSONS) l.quiz.forEach(q => { both(q.q, l.id); both(q.why, l.id); q.opts.forEach(o => both(o, l.id)); });
   assert.deepEqual(Object.keys(api.PATH_TEXT.fi).sort(), Object.keys(api.PATH_TEXT.en).sort());
   for (const [photo, ids] of Object.entries(api.PATH_PHOTO_COLOURS)) ids.forEach(id => assert.ok(api.PATH_COLOURS.some(c => c.id === id), photo));

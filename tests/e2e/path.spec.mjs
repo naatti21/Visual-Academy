@@ -7,6 +7,8 @@ async function solve(page, correct) {
   if (ex.k === 'learn') { await page.locator('#plCheck').click(); return ex; }
   if (ex.k === 'match') await page.locator('#plMatch').fill(String(await page.locator('#plMatch').evaluate((el, v) => { el.value = v; return el.value; }, correct ? ex.target : ex.hue ? (ex.target + 180) % 360 : -ex.target)));
   else if (ex.k === 'level') await page.locator('#plLevel').fill(String(await page.locator('#plLevel').evaluate((el, v) => { el.value = v; return el.value; }, correct ? -ex.angle : ex.angle)));
+  else if (ex.k === 'order') for (const i of correct ? ex.order : ex.order.slice().reverse()) await page.locator(`.pl-opt[data-opt="${i}"]`).click();
+  else if (ex.k === 'fix') for (const t of ex.tools) await page.locator(`#plFix-${t}`).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input')); }, (correct ? -1 : 1) * (ex.flaw[t] || 0));
   else await page.locator(`.pl-opt[data-opt="${correct ? ex.a : (ex.a + 1) % ex.opts.length}"]`).click();
   await page.locator('#plCheck').click();
   await expect(page.locator('#plFeedback')).toHaveClass(correct ? /good/ : /bad/);
@@ -54,10 +56,11 @@ test('path: new player starts on the path, finishes level 1 with a mistake, earn
 });
 
 test('path: every lesson in every module plays without errors; levels climb to a crown; review works', async ({ page }) => {
-  test.setTimeout(120000);
+  test.setTimeout(180000);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto('/');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const modules = await page.evaluate(() => PATH_MODULES.map(m => ({ id: m.id, lessons: m.units.flatMap(u => u.lessons.map(l => l.id)) })));
   let xp = 0;
   for (const m of modules) {
@@ -129,7 +132,12 @@ test('path: lesson language follows the menu and the photos work offline', async
   await page.reload();
   await page.locator('[data-path-lesson="exposure"]').click();
   await expect(page.locator('#plBody .pl-q')).toHaveText('Exposure = brightness of the whole picture');
+  // A lesson fills the screen, so the language menu is on the path. The phone's back button returns there.
+  await expect(page.locator('#langSelect')).toBeHidden();
+  await page.goBack();
+  await expect(page.locator('#plHome')).toBeVisible();
   await page.locator('#langSelect').selectOption('fi');
+  await page.locator('[data-path-lesson="exposure"]').click();
   await expect(page.locator('#plBody .pl-q')).toHaveText('Valotus = koko kuvan kirkkaus');
   // The first learn card shows a photo; later exercises are random and may be text only.
   await expect(page.locator('#plBody canvas').first()).toBeVisible();
@@ -145,4 +153,60 @@ test('path: photo credits are listed in the app for every photo pack 2 picture',
   await expect(credits.locator('li')).toHaveCount(12);
   await expect(credits).toContainText('CC BY-SA 4.0');
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
+});
+
+// Puts one exercise of a wanted kind on the screen by replaying the lesson until it comes up.
+async function reach(page, lesson, kind) {
+  for (let i = 0; i < 40; i++) {
+    await page.locator(`[data-path-lesson="${lesson}"]`).click();
+    for (let j = 0; j < 12 && !(await page.locator('#plDone').isVisible()); j++) {
+      await expect(page.locator('#plBody')).not.toBeEmpty();
+      if (await page.locator('#plBody').getAttribute('data-kind') === kind) return page.evaluate(() => document.getElementById('plBody').vaExercise);
+      await solve(page, true);
+    }
+    await page.locator('#plDoneBack').click();
+  }
+  throw new Error('never saw ' + kind);
+}
+
+for (const width of [360, 390]) test(`path: new exercise kinds and picture feedback fit a ${width} px phone`, async ({ page }) => {
+  test.setTimeout(180000);
+  await page.setViewportSize({ width, height: 780 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('visual-academy-path-01', JSON.stringify({ v: 2, level: { exposure: 2, histogram: 2, clipping: 2, contrast1: 2, 'exposure-or-contrast': 2, temperature: 2 }, xp: 0, streak: { count: 0, last: '' }, module: 'core' })));
+  for (const [lesson, kind] of [['exposure', 'order'], ['exposure', 'predict'], ['exposure', 'fix'], ['exposure', 'pick'], ['exposure-or-contrast', 'compare']]) {
+    await page.goto('/?lang=fi');
+    const ex = await reach(page, lesson, kind);
+    const wide = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+    expect(await wide(), kind).toBe(false);
+    await expect(page.locator('#plCheck')).toBeInViewport();
+    if (kind === 'fix') for (const t of ex.tools) await page.locator(`#plFix-${t}`).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input')); }, ex.flaw[t] || 0);
+    else if (kind === 'order') for (const i of ex.order.slice().reverse()) await page.locator(`.pl-opt[data-opt="${i}"]`).click();
+    else await page.locator(`.pl-opt[data-opt="${(ex.a + 1) % ex.opts.length}"]`).click();
+    await page.locator('#plCheck').click();
+    await expect(page.locator('#plFeedback')).toHaveClass(/bad/);
+    if (kind === 'order') await expect(page.locator('#plBody .pl-opt').first()).toHaveAttribute('data-opt', String(ex.order[0]));
+    else if (kind !== 'predict') await expect(page.locator('#plBody .pl-evidence')).toBeVisible();
+    expect(await wide(), kind + ' answered').toBe(false);
+    await expect(page.locator('#plCheck')).toBeInViewport();
+  }
+});
+
+test('glossary: list, a term with a draggable before/after picture, and underlined words in lessons', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto('/?lang=fi');
+  await page.locator('#plGlossary').click();
+  await expect(page.locator('#plTerm')).toBeVisible();
+  await page.locator('#plTerm [data-term="contrast"]').click();
+  await expect(page.locator('#plTermTitle')).toHaveText('Kontrasti');
+  const wipe = page.locator('#plTerm .pl-wipe'); await expect(wipe).toBeVisible();
+  const box = await wipe.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + 40); await page.mouse.down(); await page.mouse.move(box.x + box.width * 0.2, box.y + 40); await page.mouse.up();
+  expect(Math.abs(Number(await wipe.locator('input').inputValue()) - 20)).toBeLessThan(3);
+  await page.locator('#plTermClose').click();
+  await page.locator('[data-path-lesson="exposure"]').click();
+  await page.locator('#plBody .pl-term[data-term="ev"]').click();
+  await expect(page.locator('#plTermTitle')).toHaveText('EV');
+  await page.locator('#plTermClose').click();
+  await expect(page.locator('#plLesson')).toBeVisible();
 });
