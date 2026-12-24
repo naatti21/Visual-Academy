@@ -1,6 +1,6 @@
 # PROJECT_STATE: Visual Academy / KuvaAkatemia
 
-Updated: 2026-12-24 · Version on `main`: 0.6.1 (0.7.0 in review) · Rules: `AGENTS.md` · Product spec: `APP-SPEC.md`
+Updated: 2026-12-24 · Version on `main`: 0.7.0 (0.7.1 in review) · Rules: `AGENTS.md` · Product spec: `APP-SPEC.md`
 
 ## What it is
 
@@ -19,7 +19,14 @@ Mobile-first, program-independent PWA for learning photo editing by doing: short
 - Silmätreeni (v0.3.0, PR #10): split-view "match the edit" game for exposure, contrast, temperature and saturation; 7 levels, unlock at 7/15★, XP, streak, hint button capping at 2★, snapped targets and gentle scoring.
 - Module 00A composition lesson (v0.3.1, PR #12): card above Module 01. Fixed a service-worker bug that cached every navigation as `index.html`.
 
-## In review (0.7.0): readable path, picture feedback, new exercise kinds
+## In review (0.7.1): teach before asking
+
+- Teemu 2026-12-24 on a flat-photo question: "Opetettiinko tämä jossain. Minulta meni ohi?" It was only half a sentence, and two of the options were taught later. Nearly every lesson now has two learn cards, and quiz questions about a look show the picture (`show`).
+- `tests/path.test.mjs` "nothing is asked before it is taught" fails if a glossary word in a question, an answer or a term exercise is missing from the learn cards so far in that module. It only sees glossary words: check other facts by hand.
+- Five CC0 photos from Codex PR #31 (flowerbed, street, cup, dog, mountain), its `*-ennen` versions cropped to 960×540. The 30 ready-made edits are not used: the engine makes edits live. #31 is not the pack of issue #30.
+- "Opetus" button in a lesson (`openRecall`) reopens the learn cards during the exercises.
+
+## Done in 0.7.0 (merged 2026-12-24, PR #29): readable path, picture feedback, new exercise kinds
 
 - Teemu 2026-12-24: wants better UI/UX and more variation for learning and understanding; more picture material is welcome (photo pack 3 = Codex issue, not done: Commons and Openverse rate-limited the cloud container).
 - Path: hero card with the next lesson, list rows with a one-line `goal`, compact module tabs (`short`), glossary button. A lesson fills the screen (`body.pl-focus` hides header, tabs, footer); the phone's back button closes it through `history.pushState`/`popstate`. The language menu is therefore only on the path.

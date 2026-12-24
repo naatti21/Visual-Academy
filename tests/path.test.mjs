@@ -171,6 +171,31 @@ test('glossary: complete, definitions never name the term, and words are found i
   assert.deepEqual(parts.map(p => p.t ? p.t.id + ':' + p.s : p), ['Iso ', 'aperture:aukko', ' ja matala ', 'iso:ISO', '. Aukon koko.']);
 });
 
+test('every path photo is in the app, the offline cache and the credits', () => {
+  const read = f => readFileSync(new URL('../' + f, import.meta.url)), sw = read('sw.js').toString(), html = read('index.html').toString();
+  const own = ['snow', 'interior', 'lake', 'portrait', 'food', 'city'];
+  const names = new Set([...Object.keys(api.PATH_PHOTO_COLOURS), ...api.PATH_CROPS.map(c => c.photo), 'street', 'cup']);
+  for (const n of names) {
+    assert.ok(read(`assets/trainer/${n}.webp`).length <= 250000, n);
+    assert.ok(sw.includes(`./assets/trainer/${n}.webp`), n);
+    assert.ok(own.includes(n) || html.includes(`rel="noopener">${n}</a>`), n + ' credited');
+  }
+});
+
+test('nothing is asked before it is taught: words in questions, answers and term exercises come from this or earlier lessons', () => {
+  const missing = [];
+  for (const m of api.PATH_MODULES) for (const l of ['fi', 'en']) {
+    const taught = new Set(), words = t => plain(api.pathGloss(t[l], l)).filter(p => p.t).map(p => p.t.id);
+    for (const lesson of m.units.flatMap(u => u.lessons)) {
+      assert.ok(lesson.learn.length, lesson.id + ' teaches first');
+      for (const c of lesson.learn) [...words(c.title), ...words(c.text)].forEach(w => taught.add(w));
+      for (const q of lesson.quiz) for (const w of [q.q, ...q.opts].flatMap(words)) if (!taught.has(w)) missing.push(`${lesson.id} ${l}: ${w} in "${q.q[l]}"`);
+      for (const g of lesson.gens) for (const w of g.terms || []) if (!taught.has(w)) missing.push(`${lesson.id} ${l}: term ${w}`);
+    }
+  }
+  assert.deepEqual(missing, []);
+});
+
 test('review favours lessons with mistakes and only uses started lessons', () => {
   const s = api.pathValidState({ v: 2, level: { exposure: 2, histogram: 1 }, weak: { histogram: 6 } });
   const items = Array.from({ length: 30 }, (_, i) => api.pathBuildReview(s, 'core', api.vtRandom(i + 1))).flat();
