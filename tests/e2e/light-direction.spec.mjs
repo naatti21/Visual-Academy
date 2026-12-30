@@ -103,3 +103,26 @@ test('offline: the lesson opens without ever having been visited, with all photo
   await expect(page.locator('#error')).toBeHidden();
   await context.setOffline(false);
 });
+
+test('the lamp follows the finger between photos and settles on one real photo', async ({ page }) => {
+  await page.goto(url);
+  await setLamp(page, 90); // also ends the opening swing
+  await page.waitForTimeout(500);
+  const b = await page.locator('#dial').boundingBox(), r = b.width * .375;
+  const at = a => [b.x + b.width / 2 + r * Math.sin(a * Math.PI / 180), b.y + b.height / 2 + r * Math.cos(a * Math.PI / 180)];
+  const angle = () => page.locator('#dial .lamp').evaluate(l => (Math.atan2(l.getAttribute('cx') - 80, l.getAttribute('cy') - 80) * 180 / Math.PI + 360) % 360);
+  // Largest difference between the live picture and the photo of the current stop.
+  const gap = () => page.evaluate(async () => {
+    const box = document.querySelector('#main'), read = el => { const c = document.createElement('canvas'); c.width = c.height = 640; const g = c.getContext('2d'); g.drawImage(el, 0, 0); return g.getImageData(0, 0, 640, 640).data; };
+    const img = box.querySelector('img'); await img.decode();
+    const p = read(img), q = read(box.querySelector('.live')); let m = 0; for (let i = 0; i < p.length; i++) m = Math.max(m, Math.abs(p[i] - q[i])); return m;
+  });
+  await page.mouse.move(...at(90)); await page.mouse.down();
+  for (const a of [95, 100, 104]) await page.mouse.move(...at(a));
+  expect(await angle()).toBeCloseTo(104, 0);
+  await expect(page.locator('#dial')).toHaveAttribute('aria-valuenow', '90');
+  expect(await gap()).toBeGreaterThan(20);
+  await page.mouse.up();
+  await expect.poll(angle).toBeCloseTo(90, 1);
+  expect(await gap()).toBeLessThan(3);
+});

@@ -72,6 +72,19 @@ summary{cursor:pointer;color:var(--ink);padding:8px 0}
 details p{font-size:13px}
 details a{color:var(--aqua2);overflow-wrap:anywhere}
 .error{background:#48332a;border:1px solid #8e6152;border-radius:10px;padding:10px;margin:8px 0;font-size:14px}
+.dial .lamp{transition:r .15s}.dial.held .lamp{r:13px}
+.dial.held .beam{opacity:.4}
+button{transition:transform .1s,background-color .15s,border-color .15s}button:active:not(:disabled){transform:scale(.97)}
+.shade{animation:ld-in .5s .25s both}
+.enter{animation:ld-step .28s ease-out}
+.snap img{animation:ld-develop .6s ease-out}
+.snap::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;animation:ld-flash .35s ease-out;pointer-events:none}
+.snap .shade{animation-delay:.7s}
+@keyframes ld-in{from{opacity:0}}
+@keyframes ld-step{from{opacity:0;transform:translateX(18px)}}
+@keyframes ld-develop{from{filter:brightness(0)}30%{filter:brightness(0)}}
+@keyframes ld-flash{from{opacity:.9}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-height:700px){.solo{width:29svh;min-width:170px}.pair.one{grid-template-columns:29svh}.rig{grid-template-columns:128px minmax(0,1fr);margin-top:6px}.dial{width:128px;height:128px}.say p{font-size:13px;line-height:1.35}.say p.muted{font-size:12px}.steps{margin-bottom:6px}.cross{gap:6px}.key{min-height:36px}}
 @media(min-width:700px) and (min-height:701px){.solo{width:320px}.pair.one{grid-template-columns:320px}}
 </style></head><body>

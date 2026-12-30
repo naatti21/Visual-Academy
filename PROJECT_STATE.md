@@ -26,6 +26,7 @@ Mobile-first, program-independent PWA for learning photo editing by doing: short
 - Photos: `assets/light/<subject>-<angle>.webp`, from OpenIllumination (CC BY 4.0, one lamp per photo), 72 files, 2 MB, all in SW CORE. Processing, lamp numbers and credits: `assets/light/CREDITS.md`. Subjects with a known character or logo in the dataset were left out on purpose.
 - Angles: 0 = at the camera, 90 = right in the picture, 180 = behind. Final subjects and angles must not appear earlier in the lesson (tested). The final counts as understood when the lamp is within 30° and the reason is right.
 - The shadow overlay is computed from the photos (a spot under 30 % of its own brightest value), not drawn.
+- Teemu 2026-12-30 on the first version: "No ihan ok osio. Vähän jäykkä." The lamp now follows the finger and the picture blends between neighbouring photos (`drawLive`); at rest it is always one photo at a 30° stop, and only stops count as answers. Reduced-motion settings turn the animations off.
 - Not checked: real Android phone, and how long a person takes (the result screen shows the time).
 
 ## Done in 0.7.1 (merged 2026-12-24, PR #32): teach before asking

@@ -77,7 +77,7 @@ const LD_TEXT = {
     use: 'Omissa kuvissa: käännä kohde ikkunaan nähden tai kierrä sen ympäri. Etuvalo näyttää kaiken tasaisesti, sivuvalo tuo muodot esiin ja vastavalo piirtää ääriviivan. Ulkona taivas vaalentaa varjoja, mutta ne lankeavat silti valosta poispäin.',
     another: 'Kokeile uutta kuvaa', again: 'Aloita alusta', home: 'Valmis', usedUp: 'Olet nähnyt kaikki loppukuvat. Tämä kierros on kertausta, ei enää uusi mittaus.',
     error: 'Kuva ei latautunut. Tarkista yhteys ja avaa oppitunti uudelleen.',
-    srcTitle: 'Kuvien lähde', srcText: 'Oikeita studiokuvia. Jokaisessa palaa yksi lamppu, ja kamera sekä kohde pysyvät paikoillaan. Lampun korkeus vaihtelee hieman. Kuvat on rajattu ja pienennetty, ja kameran mustataso on vähennetty. Saman kohteen kaikkia kuvia on kirkastettu yhtä paljon. Varjoja ei ole piirretty eikä tummennettu.',
+    srcTitle: 'Kuvien lähde', srcText: 'Oikeita studiokuvia. Jokaisessa palaa yksi lamppu, ja kamera sekä kohde pysyvät paikoillaan. Lampun korkeus vaihtelee hieman. Kuvat on rajattu ja pienennetty, ja kameran mustataso on vähennetty. Saman kohteen kaikkia kuvia on kirkastettu yhtä paljon. Varjoja ei ole piirretty eikä tummennettu. Kun lamppu liikkuu, kuva sulautuu seuraavaan valokuvaan. Pysähtynyt kuva on aina yksi valokuva.',
     alt: { head: 'Mallipää', whale: 'Pehmovalas', hedgehog: 'Pehmosiili', stack: 'Kolme koristekurpitsaa päällekkäin', mushroom: 'Pehmeä punainen sieni', hat: 'Pilkullinen juhlahattu', pumpkin: 'Oranssi kurpitsa', cloth: 'Kankainen kurpitsa' }
   },
   en: {
@@ -121,7 +121,7 @@ const LD_TEXT = {
     use: 'In your own photos: turn the subject relative to a window, or walk round it. Front light shows everything evenly, side light brings out shape and backlight draws the outline. Outdoors the sky brightens the shadows, but they still fall away from the light.',
     another: 'Try a new photo', again: 'Start over', home: 'Done', usedUp: 'You have seen every final photo. This round is practice, not a fresh measurement.',
     error: 'A photo did not load. Check your connection and open the lesson again.',
-    srcTitle: 'Photo source', srcText: 'Real studio photographs. One lamp is lit in each, and the camera and the subject stay still. The height of the lamp varies slightly. The photos were cropped and resized, and the camera\'s black level was subtracted. All photos of one subject were brightened by the same amount. No shadow was drawn or darkened.',
+    srcTitle: 'Photo source', srcText: 'Real studio photographs. One lamp is lit in each, and the camera and the subject stay still. The height of the lamp varies slightly. The photos were cropped and resized, and the camera\'s black level was subtracted. All photos of one subject were brightened by the same amount. No shadow was drawn or darkened. While the lamp moves, the picture blends into the next photo. At rest it is always one single photo.',
     alt: { head: 'Model head', whale: 'Plush whale', hedgehog: 'Plush hedgehog', stack: 'Three decorative pumpkins stacked', mushroom: 'Soft red mushroom', hat: 'Spotted party hat', pumpkin: 'Orange pumpkin', cloth: 'Fabric pumpkin' }
   }
 };
@@ -141,15 +141,25 @@ if (typeof document !== 'undefined') (() => {
   const save = () => { try { localStorage.setItem(LD_KEY, JSON.stringify(state)); } catch (e) { /* private mode */ } };
 
   // ------------------------------------------------ photos
-  const images = {};
+  const images = {}, ready = {};
   function load(photo, a) {
     const k = photo + a;
-    if (!images[k]) images[k] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { delete images[k]; no(new Error(k)); }; i.src = src(photo, a); });
+    if (!images[k]) images[k] = new Promise((ok, no) => { const i = new Image(); i.onload = () => { ready[k] = i; ok(i); }; i.onerror = () => { delete images[k]; no(new Error(k)); }; i.src = src(photo, a); });
     return images[k];
   }
   const fail = () => { $('error').textContent = T().error; $('error').hidden = false; };
   const preload = photo => Promise.all(LD_PHOTOS[photo].map(a => load(photo, a))).catch(fail);
   const shot = (photo, a, id) => `<div class="shot"${id ? ` id="${id}"` : ''} data-photo="${photo}" data-angle="${a}"><img src="${src(photo, a)}" alt="${T().alt[photo]}" draggable="false"></div>`;
+
+  // While the lamp moves, the picture blends from one photo to the next. At rest it is always one single photo.
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function drawLive(box, photo, turn) {
+    const c = box.querySelector('.live'), a = Math.floor(turn / LD_STEP) * LD_STEP, mix = turn / LD_STEP - Math.floor(turn / LD_STEP);
+    const from = ready[photo + ldNorm(a)], to = ready[photo + ldNorm(a + LD_STEP)];
+    if (!from || !to) return; // not loaded yet: the plain <img> underneath shows the nearest photo
+    const g = c.getContext('2d'); g.globalAlpha = 1; g.drawImage(from, 0, 0, c.width, c.height);
+    if (mix > .001) { g.globalAlpha = mix; g.drawImage(to, 0, 0, c.width, c.height); }
+  }
 
   // Colours the part of the subject that is in shadow in this very photo. A spot is in shadow when it gets under
   // 30 % of the brightness it reaches in the other photos, so dark cloth is not mistaken for shadow and the black
@@ -174,7 +184,7 @@ if (typeof document !== 'undefined') (() => {
       const c = document.createElement('canvas'); c.width = c.height = SIZE; c.className = 'shade';
       const g = c.getContext('2d'), out = g.createImageData(SIZE, SIZE);
       for (let i = 0; i < l.length; i++) if (max[i] > .1 && l[i] < max[i] * .3) out.data.set([255, 138, 112, 120], i * 4);
-      g.putImageData(out, 0, 0); box.querySelectorAll('canvas').forEach(o => o.remove()); box.appendChild(c);
+      g.putImageData(out, 0, 0); box.querySelectorAll('.shade').forEach(o => o.remove()); box.appendChild(c);
       c.hidden = !showMark;
     } catch (e) { fail(); }
   }
@@ -194,28 +204,64 @@ if (typeof document !== 'undefined') (() => {
     const role = fixed ? `role="img" aria-label="${T().from(T().pos[a])}"` : `role="slider" tabindex="0" aria-label="${T().dial}" aria-valuemin="0" aria-valuemax="330" aria-valuenow="${a}" aria-valuetext="${T().from(T().pos[a])}"`;
     return `<svg class="dial" id="dial" viewBox="0 0 160 160" ${role}><circle class="ring" cx="80" cy="80" r="76"/>${LD_ALL.map(s => { const p = at(s, 60); return `<circle class="stop" cx="${p[0]}" cy="${p[1]}" r="3"/>`; }).join('')}<polygon class="beam" points="${beam}"/><circle class="thing" cx="80" cy="80" r="14"/><g class="cam" transform="translate(80 121)"><rect x="-10" y="-5" width="20" height="13" rx="3"/><rect x="-4" y="-10" width="8" height="6"/></g>${w ? `<circle class="want" cx="${w[0]}" cy="${w[1]}" r="14"/>` : ''}<circle class="lamp" cx="${x}" cy="${y}" r="10"/></svg>`;
   }
-  let lamp = 0;
-  function bindDial(onMove) {
+  let lamp = 0;          // the stop that counts: a multiple of 30
+  let glide = 0;         // running animation, 0 when still
+  const shortest = d => ((d % 360) + 540) % 360 - 180;
+  // onMove: the stop changed. onTurn: the lamp is drawn at this exact angle, also between stops.
+  function bindDial(onMove, onTurn = () => {}) {
     const host = $('dialBox');
-    const move = a => { a = ldNorm(a); if (a === lamp) return; lamp = a; paint(); onMove(); };
-    const paint = () => {
-      const next = document.createElement('div'); next.innerHTML = dialHtml(lamp);
-      const old = $('dial'), fresh = next.firstChild;
-      // Keep the element itself, so that a drag in progress keeps its pointer capture.
-      old.innerHTML = fresh.innerHTML; for (const n of ['aria-valuenow', 'aria-valuetext']) old.setAttribute(n, fresh.getAttribute(n));
-    };
+    cancelAnimationFrame(glide);
     host.innerHTML = dialHtml(lamp);
-    const dial = $('dial');
-    const fromEvent = e => { const r = dial.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2; if (Math.hypot(dx, dy) > 12) move(Math.atan2(dx, dy) * 180 / Math.PI); };
-    let drag = false;
-    dial.addEventListener('pointerdown', e => { drag = true; dial.setPointerCapture(e.pointerId); fromEvent(e); });
-    dial.addEventListener('pointermove', e => { if (drag) fromEvent(e); });
-    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) dial.addEventListener(n, () => { drag = false; });
+    const dial = $('dial'), knob = dial.querySelector('.lamp'), beam = dial.querySelector('.beam');
+    let turn = lamp;
+    const paint = a => {
+      turn = ((a % 360) + 360) % 360;
+      const [x, y] = at(turn, 60), [bx, by] = at(turn + 90, 15);
+      knob.setAttribute('cx', x); knob.setAttribute('cy', y);
+      beam.setAttribute('points', `${x},${y} ${bx},${by} ${160 - bx},${160 - by}`);
+      onTurn(turn);
+    };
+    const glideTo = (target, ms = 380, then = null) => {
+      cancelAnimationFrame(glide);
+      const from = turn, d = shortest(target - from), t0 = performance.now();
+      if (calm.matches || Math.abs(d) < .5) { paint(target); if (then) then(); return; }
+      const frame = now => {
+        if (!dial.isConnected) return;
+        const p = Math.min(1, Math.max(0, now - t0) / ms), e = 1 - (1 - p) ** 3;
+        paint(p < 1 ? from + d * e : target);
+        if (p < 1) glide = requestAnimationFrame(frame); else if (then) then();
+      };
+      glide = requestAnimationFrame(frame);
+    };
+    const stop = a => {
+      a = ldNorm(a); if (a === lamp) return;
+      lamp = a;
+      dial.setAttribute('aria-valuenow', a); dial.setAttribute('aria-valuetext', T().from(T().pos[a]));
+      onMove();
+    };
+    const move = a => { stop(a); glideTo(lamp); };
+    const fromEvent = e => { const r = dial.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2; return Math.hypot(dx, dy) > 12 ? Math.atan2(dx, dy) * 180 / Math.PI : null; };
+    let drag = false, dragged = false;
+    dial.addEventListener('pointerdown', e => {
+      drag = true; dragged = false; dial.setPointerCapture(e.pointerId); dial.classList.add('held');
+      const a = fromEvent(e); if (a !== null) { stop(a); glideTo(a, 160); }
+    });
+    dial.addEventListener('pointermove', e => {
+      const a = drag ? fromEvent(e) : null; if (a === null) return;
+      if (!dragged && Math.abs(shortest(a - turn)) < 3) return;
+      dragged = true; cancelAnimationFrame(glide); paint(a);
+      const was = lamp; stop(a);
+      if (was !== lamp && navigator.vibrate) navigator.vibrate(6); // a light tick at every photographed position
+    });
+    const release = () => { if (!drag) return; drag = false; dial.classList.remove('held'); glideTo(lamp, 220); };
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) dial.addEventListener(n, release);
     dial.addEventListener('keydown', e => {
       const d = { ArrowRight: 30, ArrowUp: 30, ArrowLeft: -30, ArrowDown: -30 }[e.key];
       if (d) { e.preventDefault(); move(lamp + d); } else if (e.key === 'Home') { e.preventDefault(); move(0); } else if (e.key === 'End') { e.preventDefault(); move(330); }
     });
-    return move;
+    // A short swing that shows the lamp can be moved. It changes nothing, and any touch takes over.
+    const invite = () => { if (!calm.matches && !drag && lamp === 0 && turn === 0) glideTo(75, 900, () => { if (!drag && lamp === 0) glideTo(0, 900); }); };
+    return { move, invite };
   }
 
   // ------------------------------------------------ lesson run
@@ -244,9 +290,10 @@ if (typeof document !== 'undefined') (() => {
   const rig = (side = '') => `<div class="rig"><div id="dialBox"></div><div class="say" id="say" aria-live="polite">${side}</div></div>`;
   const reason = a => T().because[ldZone(a) === 'side' ? ldSide(a) : ldZone(a)];
 
+  let first = true;
   function renderSee() {
     const t = T();
-    $('stage').innerHTML = `<h1 tabindex="-1">${t.see}</h1><p>${t.seeText}</p>${shot('head', lamp, 'main').replace('class="shot"', 'class="shot solo"')}${rig()}<div class="chips">${['front', 'side', 'back'].map(z => `<button type="button" data-zone="${z}">${t.zones[z]}</button>`).join('')}</div><p class="muted" id="rule" style="margin-top:8px"></p>`;
+    $('stage').innerHTML = `<h1 tabindex="-1">${t.see}</h1><p>${t.seeText}</p>${shot('head', lamp, 'main').replace('class="shot"', 'class="shot solo"').replace('</div>', '<canvas class="live" width="640" height="640" aria-hidden="true"></canvas></div>')}${rig()}<div class="chips">${['front', 'side', 'back'].map(z => `<button type="button" data-zone="${z}">${t.zones[z]}</button>`).join('')}</div><p class="muted" id="rule" style="margin-top:8px"></p>`;
     const update = () => {
       const z = ldZone(lamp);
       if (!run.visited.includes(z)) run.visited.push(z);
@@ -257,9 +304,9 @@ if (typeof document !== 'undefined') (() => {
       $('rule').textContent = all ? t.rule : t.seeLeft; $('go').disabled = !all;
     };
     bar(t.next, () => goStage(1), false);
-    const move = bindDial(update);
-    document.querySelectorAll('[data-zone]').forEach(b => b.addEventListener('click', () => move({ front: 0, side: 270, back: 180 }[b.dataset.zone])));
-    update(); preload('head').then(() => LD_SPOT.forEach(s => preload(s.photo)));
+    const dial = bindDial(update, turn => drawLive($('main'), 'head', turn));
+    document.querySelectorAll('[data-zone]').forEach(b => b.addEventListener('click', () => dial.move({ front: 0, side: 270, back: 180 }[b.dataset.zone])));
+    update(); preload('head').then(() => { if (first) { first = false; dial.invite(); } LD_SPOT.forEach(s => preload(s.photo)); });
   }
 
   function renderSpot() {
@@ -276,6 +323,13 @@ if (typeof document !== 'undefined') (() => {
       bindMarks();
       bar(t.next, () => { if (run.step < 2) { run.step++; run.choice = null; render(true); } else goStage(2); });
     }
+  }
+
+  // The shutter: a flash over the new test shot, which then comes up from black.
+  function snap() {
+    const box = $('stage').querySelectorAll('.pair .shot')[1];
+    if (box) box.classList.add('snap');
+    if (navigator.vibrate) navigator.vibrate(15);
   }
 
   function renderBuild() {
@@ -300,7 +354,7 @@ if (typeof document !== 'undefined') (() => {
       const solve = [t.solve, () => { run.solved = true; run.last = lamp = it.a; render(); }];
       const passed = d !== null && d <= LD_STEP;
       if (run.solved || d === 0 || (passed && !moved)) bar(t.next, next);
-      else bar(t.shoot, () => { run.last = lamp; run.tests++; render(); }, moved, run.tests >= 3 ? solve : null);
+      else bar(t.shoot, () => { run.last = lamp; run.tests++; render(); snap(); }, moved, run.tests >= 3 ? solve : null);
     };
     if (run.solved || d === 0) $('dialBox').innerHTML = dialHtml(lamp, { fixed: true }); else bindDial(update);
     update(); bindMarks();
@@ -353,7 +407,7 @@ if (typeof document !== 'undefined') (() => {
     $('steps').innerHTML = t.steps.map((s, i) => `<li class="${i < run.stage || run.checked ? 'done' : i === run.stage ? 'now' : ''}"${i === run.stage ? ' aria-current="step"' : ''}>${s}</li>`).join('');
     $('srcTitle').textContent = t.srcTitle; $('srcText').textContent = t.srcText;
     [renderSee, renderSpot, renderBuild, renderFinal][run.stage]();
-    if (top) { window.scrollTo(0, 0); $('stage').querySelector('h1').focus({ preventScroll: true }); }
+    if (top) { const st = $('stage'); st.classList.remove('enter'); void st.offsetWidth; st.classList.add('enter'); window.scrollTo(0, 0); $('stage').querySelector('h1').focus({ preventScroll: true }); }
   }
   $('stage').addEventListener('error', fail, true);
   $('lang').addEventListener('change', () => {
