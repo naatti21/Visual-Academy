@@ -1,6 +1,6 @@
 # PROJECT_STATE: Visual Academy / KuvaAkatemia
 
-Updated: 2026-12-24 · Version on `main`: 0.7.0 (0.7.1 in review) · Rules: `AGENTS.md` · Product spec: `APP-SPEC.md`
+Updated: 2026-12-30 · Version on `main`: 0.7.1 (0.8.0 in review, waits for Teemu's play test) · Rules: `AGENTS.md` · Product spec: `APP-SPEC.md`
 
 ## What it is
 
@@ -19,7 +19,17 @@ Mobile-first, program-independent PWA for learning photo editing by doing: short
 - Silmätreeni (v0.3.0, PR #10): split-view "match the edit" game for exposure, contrast, temperature and saturation; 7 levels, unlock at 7/15★, XP, streak, hint button capping at 2★, snapped targets and gentle scoring.
 - Module 00A composition lesson (v0.3.1, PR #12): card above Module 01. Fixed a service-worker bug that cached every navigation as `index.html`.
 
-## In review (0.7.1): teach before asking
+## In review (0.8.0): Light direction lesson (Valon suunta)
+
+- Teemu's brief 2026-12-30: separate lesson, real photos of one subject from one camera position with front, side and back light; see → recognise → build → one unseen photo that measures understanding. Under 5 minutes, picture feedback, 360/390 px, offline, old progress untouched. No exposure-slider quiz, no faked shadows, no 3D engine, no paid assets, no release before the play test.
+- `lessons/light-direction.html` + `.js`, opened from the Light unit (`extras`). Own key `visual-academy-light-01` (`done`, `first` = first measured result, `seen` final subjects). Nothing else is read or written.
+- Photos: `assets/light/<subject>-<angle>.webp`, from OpenIllumination (CC BY 4.0, one lamp per photo), 72 files, 2 MB, all in SW CORE. Processing, lamp numbers and credits: `assets/light/CREDITS.md`. Subjects with a known character or logo in the dataset were left out on purpose.
+- Angles: 0 = at the camera, 90 = right in the picture, 180 = behind. Final subjects and angles must not appear earlier in the lesson (tested). The final counts as understood when the lamp is within 30° and the reason is right.
+- The shadow overlay is computed from the photos (a spot under 30 % of its own brightest value), not drawn.
+- Teemu 2026-12-30 on the first version: "No ihan ok osio. Vähän jäykkä." The lamp now follows the finger and the picture blends between neighbouring photos (`drawLive`); at rest it is always one photo at a 30° stop, and only stops count as answers. Reduced-motion settings turn the animations off.
+- Not checked: real Android phone, and how long a person takes (the result screen shows the time).
+
+## Done in 0.7.1 (merged 2026-12-24, PR #32): teach before asking
 
 - Teemu 2026-12-24 on a flat-photo question: "Opetettiinko tämä jossain. Minulta meni ohi?" It was only half a sentence, and two of the options were taught later. Nearly every lesson now has two learn cards, and quiz questions about a look show the picture (`show`).
 - `tests/path.test.mjs` "nothing is asked before it is taught" fails if a glossary word in a question, an answer or a term exercise is missing from the learn cards so far in that module. It only sees glossary words: check other facts by hand.

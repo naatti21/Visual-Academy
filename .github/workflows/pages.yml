@@ -56,8 +56,8 @@ jobs:
           mkdir -p site/icons site/assets site/lessons
           cp index.html app.js trainer.js studio.js path-content.js path.js styles.css sw.js manifest.webmanifest site/
           cp icons/icon-192.png icons/icon-512.png site/icons/
-          cp lessons/00a.html site/lessons/
-          cp -R assets/trainer site/assets/
+          cp lessons/00a.html lessons/light-direction.html lessons/light-direction.js site/lessons/
+          cp -R assets/trainer assets/light site/assets/
           test -s site/index.html
           test -s site/app.js
           test -s site/trainer.js
@@ -65,6 +65,9 @@ jobs:
           test -s site/path.js
           test -s site/path-content.js
           test -s site/lessons/00a.html
+          test -s site/lessons/light-direction.html
+          test -s site/lessons/light-direction.js
+          test -s site/assets/light/head-000.webp
           test -s site/sw.js
           test -s site/manifest.webmanifest
 

@@ -28,8 +28,8 @@ test('Pages artifact includes only PWA runtime and checks SHA again before deplo
   assert.match(workflow, /cp index\.html app\.js trainer\.js studio\.js path-content\.js path\.js styles\.css sw\.js manifest\.webmanifest site\//);
   assert.match(workflow, /cp icons\/icon-192\.png icons\/icon-512\.png site\/icons\//);
   assert.match(workflow, /mkdir -p site\/icons site\/assets site\/lessons/);
-  assert.match(workflow, /cp lessons\/00a\.html site\/lessons\//);
-  assert.match(workflow, /cp -R assets\/trainer site\/assets\//);
+  assert.match(workflow, /cp lessons\/00a\.html lessons\/light-direction\.html lessons\/light-direction\.js site\/lessons\//);
+  assert.match(workflow, /cp -R assets\/trainer assets\/light site\/assets\//);
   assert.match(workflow, /uses: actions\/upload-pages-artifact@v3/);
   assert.match(workflow, /path: site/);
   assert.match(workflow, /needs: package/);

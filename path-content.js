@@ -227,7 +227,7 @@ const PATH_LOOK = {
 // A lesson: learn cards (first level only), a quiz bank and generators. Levels 1–3 make the generators harder.
 const PATH_MODULES = [
   { id: 'core', icon: '📘', short: T2('Perusteet', 'Basics'), title: T2('Valokuvaus ja jälkityö', 'Photography and editing'), tag: T2('PERUSPAKETTI', 'CORE'), units: [
-    { id: 'light', title: T2('Valo', 'Light'), extras: [{ mode: 'lessons', icon: '🔬', title: T2('Valolaboratorio: sävykäyrä', 'Light lab: tone curve') }, { mode: 'trainer', icon: '🎯', title: T2('Silmätreeni', 'Eye trainer') }], lessons: [
+    { id: 'light', title: T2('Valo', 'Light'), extras: [{ href: './lessons/light-direction.html', icon: '💡', title: T2('Valon suunta: missä lamppu on?', 'Light direction: where is the lamp?') }, { mode: 'lessons', icon: '🔬', title: T2('Valolaboratorio: sävykäyrä', 'Light lab: tone curve') }, { mode: 'trainer', icon: '🎯', title: T2('Silmätreeni', 'Eye trainer') }], lessons: [
       { id: 'exposure', icon: '☀', title: T2('Valotus', 'Exposure'),
         goal: T2('Säädät koko kuvan kirkkautta', 'Control the brightness of the whole picture'),
         tip: T2('Katso varjoja: ne kertovat valotuksesta nopeimmin.', 'Look at the shadows: they reveal exposure fastest.'),
